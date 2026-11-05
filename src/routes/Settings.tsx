@@ -203,7 +203,7 @@ function UpdatesRow({ flash }: { flash?: boolean }) {
       <button
         type="button"
         className="btn"
-        onClick={() => openExternal("https://github.com/finneritter/WFIT/releases/latest")}
+        onClick={() => openExternal("https://github.com/Izuulo/Warframe-Item-Tracker/releases/latest")}
       >
         Get v{s.latest_version} on GitHub
       </button>
