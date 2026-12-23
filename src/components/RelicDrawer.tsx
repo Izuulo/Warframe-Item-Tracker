@@ -127,7 +127,7 @@ export function RelicDrawer({
                 <th className="r">Ducats</th>
                 <th className="r">Rare</th>
                 <th className="r" title="Platinum gained over Intact for every 100 traces spent">
-                  p/100tr
+                  Per 100 traces
                 </th>
               </tr>
             </thead>
@@ -172,7 +172,7 @@ export function RelicDrawer({
                     </span>
                   </td>
                   <td className="r num">
-                    ~{fmt(Math.round(r.ev_plat))}p
+                    {fmt(Math.round(r.ev_plat))}p
                     {squad > 1 ? (
                       <span className="muted"> ({fmt(Math.round(r.ev_solo))} solo)</span>
                     ) : null}

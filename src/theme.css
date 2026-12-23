@@ -4276,7 +4276,7 @@ body.hide-scan-tag .itag-scan {
   color: var(--c-cold, #6fb3c9);
 }
 .relic-tier.neo {
-  color: var(--accent);
+  color: var(--ink);
 }
 .relic-tier.axi {
   color: var(--plat);
@@ -4317,7 +4317,7 @@ body.hide-scan-tag .itag-scan {
 /* The relic's drop table (replaces the old text list). */
 .cd-mark {
   display: inline-block;
-  width: 12px;
+  width: 15px;
   color: var(--plat);
   font-size: 11px;
 }
