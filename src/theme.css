@@ -147,8 +147,6 @@
   --ctl: 112px;
   --r: 6px;
   --r-lg: 10px;
-  --fill: color-mix(in srgb, var(--ink) 6%, transparent);
-  --fill-on: color-mix(in srgb, var(--ink) 11%, transparent);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --slide: 320ms;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -181,18 +179,38 @@ body.light {
   --ink: #14161a;
   --soft: #474b53;
   /* darkened just enough for WCAG AA on the lightest panel (#f3f4f7):
-     text tokens >= 4.5:1, tier-edge (graphic) tokens >= 3:1 */
-  --faint: #6b707b;
+     text tokens, tiers and currencies included, >= 4.5:1 */
+  --faint: #666a75;
   --hover: #e9ebf0;
   --accent: #2a2d33;
   --accent-ink: #f5f6f8;
-  --pos: #257f46;
-  --neg: #ca3e30;
-  --hot: #9b6416;
-  --t-exotic: #aa8928;
+  --pos: #237943;
+  --neg: #c03b2e;
+  --hot: #935f15;
+  --t-exotic: #80671e;
   --t-legend: #6f57c4;
-  --t-rare: #3d6fc0;
-  --t-basic: #878e99;
+  --t-rare: #3a69b6;
+  --t-basic: #656b73;
+  --blue: #3267c5;
+  --t-lith: #666a70;
+  --t-meso: #4d6b90;
+  --t-neo: #7d682e;
+  --t-axi: #7060a4;
+  --t-req: #a45249;
+  --t-omnia: #985c29;
+  --ducat: #7a6829;
+  --plat: #486d8c;
+  --aya: #456f7d;
+  --regal: #8f5c64;
+  --essence: #76608f;
+  --cred: #66696d;
+  --standing: #517059;
+  --g-s: #7a6829;
+  --g-a: #3a764d;
+  --g-b: #736c2a;
+  --g-c: #436ba0;
+  --g-d: #985c29;
+  --g-f: #a84e45;
 }
 
 * {
@@ -207,6 +225,9 @@ body {
   overscroll-behavior: none;
 }
 body {
+  /* mixed from --ink, so declared where the themes set it */
+  --fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --fill-on: color-mix(in srgb, var(--ink) 11%, transparent);
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -379,20 +400,20 @@ body.flat-deltas .neg {
 /* Mirrors the left nav: a flex sibling after <main> that collapses to width 0.
    Border-left instead of right since it sits on the trailing edge. */
 .rsidebar {
-  width: 250px;
+  width: 260px;
   flex: none;
   height: 100%;
   border-left: 1px solid var(--line);
   background: var(--bg-2);
   overflow: hidden;
-  transition: width .28s cubic-bezier(0.2, 0.7, 0.3, 1), border-left-color .28s ease;
+  transition: width var(--slide) var(--ease), border-left-color var(--slide) var(--ease);
 }
 .shell.rsidebar-collapsed .rsidebar {
   width: 0;
   border-left-color: transparent;
 }
 .rsidebar-inner {
-  width: 250px;
+  width: 259px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -400,19 +421,22 @@ body.flat-deltas .neg {
 .rsidebar-h {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-  font-size: 11px;
-  color: var(--soft);
+  justify-content: flex-start;
+  padding: 0 var(--ctl) 0 16px;
+  border-bottom: 0;
+  font-size: 13px;
+  color: var(--ink);
+  height: var(--bar);
+  font-weight: 700;
+  gap: 8px;
 }
 .rsidebar-list {
   flex: 1;
   overflow-y: auto;
 }
 .rsidebar-empty {
-  padding: 14px 12px;
-  font-size: 12px;
+  padding: 4px 16px;
+  font-size: 13px;
   color: var(--faint);
   line-height: 1.5;
 }
@@ -764,9 +788,6 @@ body.flat-deltas .neg {
 .panel .dtable td:last-child {
   padding-right: 16px;
 }
-.panel .pchips {
-  padding: 0 16px;
-}
 .panel .drawer-actions {
   border-top: 0;
   padding: 16px 16px 0;
@@ -778,6 +799,14 @@ body.flat-deltas .neg {
 /* With a panel open the window buttons sit over it, not over the top row. */
 .shell[data-docked] .topbar {
   padding-right: 12px;
+}
+.shell.rsidebar-open .topbar {
+  padding-right: 12px;
+}
+/* One panel at a time: the item panel takes the place of the saved searches. */
+.shell[data-docked] .rsidebar {
+  width: 0;
+  border-left-color: transparent;
 }
 /* A narrow window has no room for both: the sidebar and the panels cover the page. */
 @media (max-width: 1160px) {
@@ -1233,25 +1262,7 @@ body.flat-deltas .neg {
 }
 
 /* sets / completion */
-.setrow {
-  display: grid;
-  grid-template-columns: 210px 1fr 170px;
-  gap: 14px;
-  align-items: center;
-  padding: 9px 12px;
-  border-top: 1px solid var(--line);
-}
-.acol-b > .setrow:first-child,
-.tpanel > .setrow:first-of-type {
-  border-top: none;
-}
-.setrow:hover {
-  background: var(--hover);
-}
 /* Flash a set when arrived-at via a "To crack" backlink. */
-.setrow.flash {
-  animation: setrow-flash 1.6s ease-out;
-}
 /* Same treatment for a Settings row arrived-at via a notification deep-link
    (e.g. "update available" → About › Updates). */
 .set-row.flash {
@@ -1265,87 +1276,6 @@ body.flat-deltas .neg {
   100% {
     background: transparent;
   }
-}
-.set-main {
-  min-width: 0;
-}
-.set-main .snm {
-  font-size: 13px;
-  font-weight: 600;
-}
-.set-main .ssub {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 1px;
-}
-.set-bar {
-  height: 5px;
-  background: var(--line);
-  margin-top: 6px;
-}
-.set-bar > i {
-  display: block;
-  height: 100%;
-  background: var(--soft);
-}
-.set-bar.done > i {
-  background: var(--pos);
-}
-.pchips {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.pchip {
-  width: 48px;
-  height: 34px;
-  border: 1px solid var(--line-2);
-  background: var(--panel-2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-}
-.pchip .pa {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--soft);
-}
-.pchip .pp {
-  font-size: 11px;
-  color: var(--faint);
-}
-.pchip .ck {
-  color: var(--pos);
-  font-size: 11px;
-  line-height: 1;
-}
-.pchip.have {
-  border-color: var(--soft);
-  cursor: pointer;
-}
-.pchip.have .pa {
-  color: var(--ink);
-}
-.pchip.miss {
-  border-style: dashed;
-  cursor: pointer;
-}
-.pchip.miss:hover {
-  border-color: var(--accent);
-}
-.set-act {
-  text-align: right;
-}
-.set-act .sv {
-  font-size: 15px;
-  font-weight: 600;
-}
-.set-act .sx {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 3px;
 }
 
 /* budget input */
@@ -1432,21 +1362,8 @@ tr.over-budget td {
 }
 
 /* vendor empty-state note */
-.baro-note {
-  padding: 11px 14px;
-  font-size: 12px;
-  color: var(--faint);
-  line-height: 1.5;
-}
 
 /* rotation: world cycles + fissures */
-.cyclebar {
-  display: grid;
-  /* Reflow columns to fit the window instead of fixed counts + ad-hoc breakpoints. */
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
-  margin-bottom: 10px;
-}
 /* cycle card — 3px left color stripe (the cycle's state color via --cc inline),
    lowercase state word large; the lowercase is a deliberate texture, don't "fix" it */
 .cyc {
@@ -1581,7 +1498,7 @@ tr.over-budget td {
 /* cascade-up card gets the sanctioned green "good news" tint */
 .ftype.cascade {
   border-color: rgba(95, 194, 126, 0.45);
-  background: linear-gradient(180deg, rgba(95, 194, 126, 0.05), var(--panel));
+  background: color-mix(in srgb, var(--pos) 6%, var(--panel));
 }
 
 /* rotation: sub-tabs — plain filter chips, same as every other screen */
@@ -1599,12 +1516,6 @@ tr.over-budget td {
 }
 
 /* overview: 3 weighted column stacks so panel bottoms land near the same line */
-.rot-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 10px;
-  align-items: start;
-}
 .rot-col {
   display: flex;
   flex-direction: column;
@@ -1621,14 +1532,10 @@ tr.over-budget td {
   /* Fluid: 1 column when narrow, 2-3 when there's room — no fixed-2 deadspace. */
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
 }
-.rot-grid.vend {
-  grid-template-columns: 1.5fr 1fr;
-}
 /* The auto-fit base grids reflow on their own; only the fixed v2/vend variants
    need an explicit stack on narrow windows. */
 @media (max-width: 760px) {
-  .rot-grid.v2,
-  .rot-grid.vend {
+  .rot-grid.v2 {
     grid-template-columns: 1fr;
   }
 }
@@ -1740,12 +1647,6 @@ tr.over-budget td {
   flex: none;
   color: var(--soft);
 }
-.src-note {
-  padding: 6px 12px;
-  font-size: 11px;
-  color: var(--faint);
-  border-top: 1px solid var(--line);
-}
 
 /* sortie / archon hunt rows */
 .srt-boss {
@@ -1785,57 +1686,8 @@ tr.over-budget td {
 }
 
 /* steel path weekly rotation — essence cost in the essence currency color */
-.sp-now {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel-2);
-}
-.sp-name {
-  font-size: 13px;
-  font-weight: 700;
-}
-.sp-cost {
-  font-size: 12px;
-  color: var(--essence);
-}
-.sp-r {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 12px;
-  font-size: 12px;
-  color: var(--soft);
-}
-.sp-r + .sp-r {
-  border-top: 1px dotted var(--line);
-}
-.sp-r.on {
-  color: var(--ink);
-  font-weight: 600;
-  background: var(--hover);
-}
 
 /* reset timers */
-.reset-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
-  font-size: 12px;
-}
-.reset-row + .reset-row {
-  border-top: 1px dotted var(--line);
-}
-.reset-row span {
-  color: var(--soft);
-}
-.reset-row b {
-  font-weight: 600;
-}
 
 /* listings / warframe.market connection */
 .conn {
@@ -1844,7 +1696,7 @@ tr.over-budget td {
   gap: 12px;
   padding: 9px 13px;
   border: 1px solid var(--line-2);
-  background: linear-gradient(100deg, var(--panel-2), var(--panel));
+  background: var(--panel);
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
@@ -1866,9 +1718,6 @@ tr.over-budget td {
 }
 .conn .cinfo {
   font-size: 13px;
-}
-.conn .crep {
-  color: var(--faint);
 }
 .conn .seg {
   margin-left: auto;
@@ -1928,10 +1777,11 @@ tr.over-budget td {
   padding: 11px 14px;
   border-bottom: 1px solid var(--line-2);
   flex: none;
+  border-bottom-color: var(--line);
 }
 .modal-h h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
 }
 .modal-cols {
@@ -2389,67 +2239,9 @@ body.modal-open .content {
   flex: 1 1 320px;
   min-width: 280px;
   border: 1px solid var(--line-2);
-  background: linear-gradient(100deg, var(--panel-2), var(--panel));
+  background: var(--panel);
   display: flex;
   flex-direction: column;
-}
-.acct-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--line);
-}
-.acct-top .emb {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border: 1px solid var(--line-2);
-  background: repeating-linear-gradient(45deg, #3a3144 0 5px, transparent 5px 10px);
-}
-.acct-top .nm {
-  font-size: 14px;
-  font-weight: 700;
-}
-.acct-top .mr {
-  font-size: 12px;
-  color: var(--faint);
-}
-.acct-top .pw {
-  margin-left: auto;
-  text-align: right;
-}
-.acct-top .pw .big {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--accent);
-}
-.acct-top .pw .lbl {
-  font-size: 11px;
-  color: var(--faint);
-}
-.acct-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  padding: 7px 12px;
-}
-.acct-stats .st {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-}
-.acct-stats .st svg {
-  width: 13px;
-  height: 13px;
-  color: var(--faint);
-}
-.acct-stats .st b {
-  font-weight: 600;
-}
-.acct-stats .st span {
-  color: var(--faint);
 }
 
 /* ---------------- stat band (small boxes) ---------------- */
@@ -3143,7 +2935,6 @@ code {
   margin-left: 4px;
 }
 /* The "SCAN" tag is hidden unless the user opts in (Settings → Appearance). */
-body.hide-scan-tag .src-tag.src-scan,
 body.hide-scan-tag .itag-scan {
   display: none;
 }
@@ -3277,14 +3068,23 @@ body.hide-scan-tag .itag-scan {
   display: grid;
   grid-template-columns: 1fr 1fr;
   border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .dgrid .cell {
   padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   border-right: 1px solid var(--line);
 }
 .dgrid .cell:nth-child(2n) {
   border-right: none;
+}
+/* An odd one out takes the whole last row, so the lines still meet. */
+.dgrid .cell:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  border-right: 0;
+}
+.dgrid .cell:nth-child(-n + 2) {
+  border-top: 0;
 }
 .dgrid .k {
   font-size: 12px;
@@ -3523,12 +3323,6 @@ body.hide-scan-tag .itag-scan {
   background: var(--panel);
   color: var(--ink);
 }
-.tpanel.danger {
-  border-color: var(--neg);
-}
-.tpanel.danger .tpanel-h h3 {
-  color: var(--neg);
-}
 .wipe-confirm {
   padding: 12px 14px;
 }
@@ -3747,12 +3541,6 @@ body.hide-scan-tag .itag-scan {
   color: var(--faint);
 }
 
-.tgrid {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
 /* ===================== Dashboard (Home) — launch pad ===================== */
 /* ==================================================================
    Dashboard — Rotation-idiom overview: .fwx hero variant, .rsetbar world
@@ -3770,32 +3558,8 @@ body.hide-scan-tag .itag-scan {
 /* "Do next" / movers rows — visual siblings of .arb-row/.nw-row */
 
 /* group headers double as "open the owning screen" buttons */
-.fg-go {
-  margin-left: auto;
-  font-size: 11px;
-  text-transform: none;
-  color: var(--faint);
-}
-button.fgroup-h:hover .fg-go {
-  color: var(--ink);
-}
 
 /* tpanel-header nav link (movers / arbitration / market panels) */
-.tp-link {
-  margin-left: auto;
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-size: 11px;
-  color: var(--faint);
-}
-.meta + .tp-link {
-  margin-left: 8px;
-}
-.tp-link:hover {
-  color: var(--ink);
-}
 .tpanel-h .meta.pos {
   color: var(--pos);
 }
@@ -3804,106 +3568,9 @@ button.fgroup-h:hover .fg-go {
 }
 
 /* Market · 30d body */
-.dx-m30 {
-  padding: 10px 12px 6px;
-}
-.dx-m30 > svg {
-  width: 100%;
-  height: 56px;
-  display: block;
-}
 
 /* ---- market search panel body (inside its tpanel) ---- */
-.lb-search {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 11px 14px 12px;
-}
-.lb-search-rel {
-  position: relative;
-}
-.lb-search .search {
-  padding: 9px 12px;
-  background: var(--bg-2);
-}
-.lb-search .search input {
-  font-size: 13px;
-}
-.lb-search .search svg {
-  width: 16px;
-  height: 16px;
-}
 /* hot-movers mini list — fills the panel under the search */
-.lb-hot {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-.lb-hot-h {
-  font-size: 11px;
-  color: var(--faint);
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.lb-hot-empty {
-  font-size: 12px;
-  color: var(--faint);
-  padding: 4px 0;
-}
-.lb-hot-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: none;
-  border-top: 1px solid var(--line);
-  padding: 6px 2px;
-  cursor: pointer;
-  color: var(--ink);
-}
-.lb-hot-row:first-of-type {
-  border-top: none;
-}
-.lb-hot-row:hover {
-  background: var(--hover);
-}
-.lb-hot-n {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lb-hot-p {
-  font-size: 12px;
-  color: var(--soft);
-  flex: none;
-}
-.lb-hot-d {
-  font-size: 12px;
-  font-weight: 700;
-  flex: none;
-  width: 52px;
-  text-align: right;
-}
-
-.trow-band {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 12px;
-}
-.trow2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 12px;
-}
 
 .tpanel {
   border: 1px solid var(--line-2);
@@ -4023,16 +3690,6 @@ button.fgroup-h:hover .fg-go {
 .breadth .dn {
   color: var(--neg);
 }
-.bandspark {
-  margin-left: auto;
-  width: 240px;
-  max-width: 45%;
-}
-.bandspark svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
 
 /* category heat */
 .heatrow {
@@ -4101,61 +3758,6 @@ button.fgroup-h:hover .fg-go {
 }
 
 /* signal rows (sell / buy / unusual) */
-.sigrow {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) 60px auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: none;
-  border-top: 1px solid var(--line);
-  padding: 7px 12px;
-  cursor: pointer;
-  color: var(--ink);
-}
-.sigrow:first-of-type,
-.tpanel-h + .sigrow {
-  border-top: none;
-}
-.sigrow:hover {
-  background: var(--hover);
-}
-.sigrow svg {
-  display: block;
-}
-.si {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.sn {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sn .own {
-  font-style: normal;
-  font-size: 11px;
-  color: var(--faint);
-  margin-left: 5px;
-}
-.sn .star {
-  font-style: normal;
-  color: var(--t-exotic);
-  margin-left: 5px;
-  font-size: 11px;
-}
-.sr {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
 .sp {
   font-size: 13px;
   color: var(--soft);
@@ -4210,16 +3812,6 @@ button.fgroup-h:hover .fg-go {
   transform: translateY(-50%);
   background: var(--ink);
 }
-.vnum {
-  font-size: 12px;
-  color: var(--soft);
-  text-align: right;
-}
-.impv {
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-}
 .own {
   font-size: 12px;
   color: var(--faint);
@@ -4247,11 +3839,6 @@ button.fgroup-h:hover .fg-go {
 }
 
 /* --- topbar liveness badge (heartbeat freshness) --- */
-@keyframes live-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
 /* "Update game data" progress (Settings → Data & cache) — reuses prog-sweep below. */
 .upd-status {
   display: flex;
@@ -4278,14 +3865,14 @@ button.fgroup-h:hover .fg-go {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   overflow: hidden;
   pointer-events: none;
 }
 .topbar-prog-fill {
   height: 100%;
-  background: var(--accent);
+  background: var(--faint);
   transition: width .3s ease;
 }
 /* unknown total: a sliver sweeps across to show "working" without a fraction */
@@ -4308,6 +3895,10 @@ button.fgroup-h:hover .fg-go {
 }
 .modal {
   animation: modal-in .15s ease both;
+  background: var(--panel);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
 @keyframes scrim-in {
   from {
@@ -4315,14 +3906,6 @@ button.fgroup-h:hover .fg-go {
   }
   to {
     opacity: 1;
-  }
-}
-@keyframes drawer-in {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: none;
   }
 }
 @keyframes modal-in {
@@ -4473,7 +4056,7 @@ button.fgroup-h:hover .fg-go {
 }
 .fwx.hit {
   border-color: rgba(95, 194, 126, 0.45);
-  background: linear-gradient(180deg, rgba(95, 194, 126, 0.05), var(--panel));
+  background: color-mix(in srgb, var(--pos) 6%, var(--panel));
 }
 .fwx-top {
   display: flex;
@@ -4566,36 +4149,6 @@ button.fgroup-h:hover .fg-go {
 
 /* §7.13 vendor stock table — CSS-grid rows sharing one column template.
    Currency = color: ducats gold, Aya cyan, credits soft. */
-.vt-head,
-.vrow,
-.vt-foot {
-  display: grid;
-  gap: 10px;
-  align-items: center;
-  padding: 6px 12px;
-}
-.vt-head {
-  grid-template-columns: 26px 1fr 64px 70px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--faint);
-  border-bottom: 1px solid var(--line-2);
-  padding: 7px 12px;
-}
-.vrow {
-  grid-template-columns: 26px 1fr 64px 70px;
-  border-top: 1px solid var(--line);
-}
-.vt-head + .vrow,
-.vrow:first-child {
-  border-top: none;
-}
-.vt-head .r {
-  text-align: right;
-}
-.vrow:hover {
-  background: var(--hover);
-}
 .vgl {
   width: 26px;
   height: 26px;
@@ -4608,80 +4161,13 @@ button.fgroup-h:hover .fg-go {
   border: 1px solid var(--line-2);
   border-top: 2px solid var(--ducat);
 }
-.vt.aya .vgl {
-  border-top-color: var(--aya);
-}
 .vgl img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 /* Clickable (resolved-to-catalog) vendor rows open the drawer. */
-.vrow.click {
-  cursor: pointer;
-}
 /* A valuable item you don't own — tinted left edge to draw the eye. */
-.vrow.deal {
-  box-shadow: inset 2px 0 0 var(--pos);
-}
-.vrow .vn {
-  font-size: 13px;
-  font-weight: 600;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.vrow .vn .deal-tag,
-.vrow .vn .owned-tag {
-  font-size: 11px;
-  margin-left: 5px;
-  padding: 0 3px;
-  border: 1px solid var(--line-2);
-  vertical-align: middle;
-}
-.vrow .vn .deal-tag {
-  color: var(--pos);
-  border-color: var(--pos);
-}
-.vrow .vn .owned-tag {
-  color: var(--faint);
-}
-.v-plat {
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  text-align: right;
-  color: var(--plat);
-}
-.v-ducat,
-.v-aya,
-.v-cred {
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  text-align: right;
-}
-.v-ducat {
-  color: var(--ducat);
-}
-.v-aya {
-  color: var(--aya);
-}
-.v-cred {
-  color: var(--soft);
-  font-size: 12px;
-}
-.vt-foot {
-  grid-template-columns: 26px 1fr 64px 70px;
-  margin-top: auto;
-  border-top: 1px solid var(--line-2);
-  padding: 7px 12px;
-}
-.vt-foot .v-ducat,
-.vt-foot .v-aya,
-.vt-foot .v-cred,
-.vt-foot .v-plat {
-  font-weight: 700;
-}
 
 /* "Wanted now" panel — a watchlist/missing-set item farmable from a live source. */
 .wn-panel {
@@ -4769,60 +4255,6 @@ button.fgroup-h:hover .fg-go {
 
 /* "To crack" tab — expandable rows. Collapsed row stays one clean line; clicking
    reveals the why-crack reasons + the relic's full drop table. */
-.crk-row {
-  cursor: pointer;
-}
-.crk-row:hover {
-  background: var(--hover);
-}
-.crk-row.open {
-  background: var(--hover);
-}
-.crk-name {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.crk-name .tw {
-  flex: none;
-  width: 9px;
-  color: var(--faint);
-  font-size: 11px;
-}
-.crk-name .nm {
-  font-weight: 600;
-}
-.crk-more {
-  font-size: 11px;
-  color: var(--faint);
-}
-.crk-detail-row > td {
-  padding: 0;
-}
-.crk-detail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  padding: 8px 12px 12px 26px;
-  background: var(--panel-2);
-  border-top: 1px solid var(--line);
-}
-.crk-why {
-  flex: 1 1 240px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  color: var(--soft);
-}
-.crk-why li {
-  padding: 2px 0;
-}
-.crk-why b {
-  color: var(--ink);
-  font-weight: 600;
-}
 /* Inline backlink button (reward → Drawer, set → Sets page). Looks like a link. */
 .crk-link {
   background: none;
@@ -4849,34 +4281,6 @@ button.fgroup-h:hover .fg-go {
   text-decoration: underline;
 }
 /* The relic's drop table (replaces the old text list). */
-.crk-dtbl {
-  flex: 1 1 300px;
-  min-width: 0;
-  border-collapse: collapse;
-  font-size: 13px;
-  align-self: flex-start;
-}
-.crk-dtbl th {
-  font-size: 11px;
-  color: var(--faint);
-  text-align: left;
-  font-weight: 500;
-  padding: 0 8px 4px;
-  border-bottom: 1px solid var(--line);
-}
-.crk-dtbl td {
-  padding: 3px 8px;
-  border-top: 1px solid var(--line);
-  color: var(--soft);
-}
-.crk-dtbl tr:first-child td {
-  border-top: none;
-}
-.crk-dtbl tr.hot .crk-link,
-.crk-dtbl tr.hot .cd-nm {
-  color: var(--ink);
-  font-weight: 600;
-}
 .cd-mark {
   display: inline-block;
   width: 12px;
@@ -4885,43 +4289,6 @@ button.fgroup-h:hover .fg-go {
 }
 
 /* overview "void traders" status rows — circle dot = live status */
-.vend-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 12px;
-  border-top: 1px solid var(--line);
-}
-.tpanel-h + .vend-row {
-  border-top: none;
-}
-.vend-row .vdot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--faint);
-  flex: none;
-}
-.vend-row .vdot.on {
-  background: var(--pos);
-}
-.vend-row .vi {
-  flex: 1;
-  min-width: 0;
-}
-.vend-row .vn {
-  font-size: 13px;
-  font-weight: 600;
-}
-.vend-row .vs {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 1px;
-}
-.vend-row > b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
 /* overview top row — hero left (2fr), cycle 2×2 grid + reset strip right (1fr) */
 .rot-top {
@@ -5552,10 +4919,6 @@ button.fgroup-h:hover .fg-go {
   cursor: help;
 }
 /* per-row daily volume in the Trends signal rows */
-.svol {
-  font-size: 11px;
-  margin-top: 1px;
-}
 /* arcane rarity cell — tinted by tier, common is muted */
 .rarity {
   text-transform: capitalize;
@@ -5682,13 +5045,15 @@ button.fgroup-h:hover .fg-go {
   gap: 8px;
   text-align: left;
   background: var(--panel-2);
-  border: 1px solid var(--line-2);
-  padding: 8px 10px;
+  border: 0;
+  padding: 10px 14px;
   cursor: pointer;
   animation: toastIn .14s ease-out;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
 }
 .toast-err {
-  border-color: var(--neg);
+  box-shadow: inset 3px 0 var(--neg), var(--shadow);
 }
 .toast-k {
   font-size: 11px;
@@ -5723,10 +5088,7 @@ button.fgroup-h:hover .fg-go {
 .crow:focus-visible,
 .agrp-h:focus-visible,
 .sec-h:focus-visible,
-.pchip:focus-visible,
-.tile:focus-visible,
-.tp-link:focus-visible,
-.lb-hot-row:focus-visible {
+.tile:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -5754,35 +5116,6 @@ textarea:focus-visible {
 /* ---- Account screen (Profile/Codex/Resources/Arsenal) ----
    Key/value rows follow the .qr-row idiom: soft label left, mono value right,
    dotted hairline between rows (never a heavy border on every row). */
-.acc-bar {
-  margin: 8px 0 4px;
-}
-.acc-bar-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-.acc-bar-top > span:first-child {
-  color: var(--soft);
-}
-.acc-bar-track {
-  height: 5px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-}
-.acc-bar-fill {
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.4s ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .acc-bar-fill {
-    transition: none;
-  }
-}
 .kv {
   display: flex;
   flex-direction: column;
@@ -6118,7 +5451,7 @@ button.acc-info {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line-2);
-  background: linear-gradient(100deg, var(--panel-2), var(--panel));
+  background: var(--panel);
   margin-bottom: 16px;
 }
 @media (max-width: 760px) {
@@ -6276,7 +5609,7 @@ button.acc-info {
 .hw-placeholder {
   border: 1px dashed var(--line-2);
   background: color-mix(in srgb, var(--panel) 40%, transparent);
-  border-radius: var(--r-lg);
+  border-radius: var(--r);
 }
 /* Edit-mode ghost tile: the first open cell doubles as a quick "add" target. */
 .hw-ghost {
@@ -6287,7 +5620,7 @@ button.acc-info {
   font-weight: 300;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
-  border-radius: var(--r-lg);
+  border-radius: var(--r);
 }
 .hw-ghost:hover {
   background: var(--hover);
@@ -6322,7 +5655,8 @@ button.acc-info {
   border: 1px solid transparent;
   background: var(--panel);
   overflow: hidden;
-  border-radius: var(--r-lg);
+  border-radius: var(--r);
+  border-color: var(--line);
 }
 .hw.editing .hw-card {
   border-style: dashed;
@@ -6529,7 +5863,7 @@ button.hw-nav:hover {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 0;
+  padding: 3px 0;
   border: 0;
   border-top: 1px solid var(--line);
   background: none;
@@ -6574,16 +5908,6 @@ button.hw-nav:hover {
 }
 
 /* Market-pulse spark + market-search input. */
-.hw-area {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: stretch;
-}
-.hw-area svg {
-  width: 100%;
-  height: 100%;
-}
 .hw-search {
   gap: 7px;
 }
@@ -6713,14 +6037,6 @@ button.hw-nav:hover {
 
 /* Empty home call-to-action. */
 /* Temporary edit-mode diagnostic: shows measured grid width + tile cells. */
-.hw-debug {
-  margin-top: 8px;
-  font-family: var(--mono);
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--faint);
-  word-break: break-word;
-}
 
 .hw-blank {
   display: flex;
@@ -6753,7 +6069,7 @@ button.hw-nav:hover {
   background: var(--bg-2);
   border: 1px solid var(--line-2);
   min-height: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--r);
 }
 .hw-add-h {
   display: flex;
@@ -7316,9 +6632,6 @@ button.hw-nav:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-.v-essence {
-  color: var(--hot);
 }
 
 /* ---- Relics browser (.rtable) — the vendors board's full-screen ruled-grid

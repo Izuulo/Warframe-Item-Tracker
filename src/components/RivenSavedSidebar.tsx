@@ -45,7 +45,7 @@ export function RivenSavedSidebar({ onLoad }: { onLoad: (id: number) => void }) 
         <div className="rsidebar-list">
           {rows.length === 0 ? (
             <div className="rsidebar-empty">
-              No saved searches yet. Build a search, then ★ Save it.
+              No saved searches yet. Set up a search, then save it.
             </div>
           ) : (
             rows.map((s) => (

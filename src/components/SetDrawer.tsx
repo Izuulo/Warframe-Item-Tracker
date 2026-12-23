@@ -81,45 +81,6 @@ export function SetDrawer({
       }
       onClose={onClose}
     >
-      {/* The part-chip grid — the Sets screen's signature glanceable device. */}
-      <div className="pchips">
-        {row.parts.map((p) => (
-          <div
-            key={p.slug}
-            className={clsx("pchip", p.owned ? "have" : "miss")}
-            // biome-ignore lint/a11y/useSemanticElements: styled as a div chip; no native-button reset exists in the theme
-            role="button"
-            tabIndex={0}
-            onClick={() => (p.owned ? onOpen(p.slug) : goMarket(p.slug))}
-            onKeyDown={(e) => {
-              if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
-                e.preventDefault();
-                if (p.owned) onOpen(p.slug);
-                else goMarket(p.slug);
-              }
-            }}
-            title={
-              (p.required > 1 ? `${p.part_name} ×${p.required} — ` : "") +
-              (p.owned ? p.part_name : `Buy ${p.part_name} on warframe.market`)
-            }
-          >
-            <span className="pa">
-              {p.part_name.slice(0, 3)}
-              {p.required > 1 ? ` ×${p.required}` : ""}
-            </span>
-            {p.owned ? (
-              <span className="ck">✓</span>
-            ) : p.required > 1 && p.owned_qty > 0 ? (
-              <span className="pp">
-                {p.owned_qty}/{p.required}
-              </span>
-            ) : (
-              <span className="pp">{p.median_plat == null ? "—" : `${fmt(p.median_plat)}p`}</span>
-            )}
-          </div>
-        ))}
-      </div>
-
       {/* Set-vs-parts economics. */}
       <div className="rankbox">
         <div className="rankbox-h">Full set or loose parts</div>
@@ -151,7 +112,7 @@ export function SetDrawer({
         </table>
       </div>
 
-      {/* Per-part detail; names open the item Drawer (owned) or Market (missing). */}
+      {/* Names open the item Drawer (owned) or Market (missing). */}
       <div className="rankbox">
         <div className="rankbox-h">Parts</div>
         <table className="dtable">

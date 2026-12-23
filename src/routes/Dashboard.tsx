@@ -75,10 +75,10 @@ function Overview({
           d={
             <>
               <span className={clsx(upDown(change))}>{change == null ? "—" : pct(change)}</span> in
-              7 days, up to {fmtK(summary?.total_plat)}p
+              7 days, {fmtK(summary?.total_plat)}p at full price
             </>
           }
-          title="What you would get by selling into today's buy orders, and the most it could be worth"
+          title="What you would get by selling into today's buy orders, and what it would be worth if every piece sold at its usual price"
         />
         <Fact
           k="Sells right away"
