@@ -15,6 +15,7 @@ mod relic_ocr;
 mod rivens;
 mod types;
 mod updater;
+mod wallpaper_colors;
 mod wfm_account;
 mod wfm_socket;
 mod worldstate;
@@ -309,6 +310,7 @@ pub fn run() {
             commands::clear_simulated_inventory,
             // startup / recovery
             commands::startup_status,
+            commands::wallpaper_colors,
             commands::recovery_backup_db,
             commands::recovery_reset_db,
             // worldstate
@@ -528,6 +530,7 @@ fn init_app(
     // the user's enabled event categories (works while the window is hidden).
     notify::spawn(state.clone(), app.handle().clone());
     updater::spawn_update_check(state.clone(), app.handle().clone());
+    wallpaper_colors::follow(app.handle().clone());
 
     // In-app riven watcher: periodically runs notify-enabled saved riven searches
     // and files notification-center entries for matching auctions.

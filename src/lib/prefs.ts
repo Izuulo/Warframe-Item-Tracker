@@ -1,13 +1,15 @@
 // Local UI preferences (theme/density/etc). Pure presentation — persisted in
 // localStorage and applied as body classes the theme.css already keys off.
+import { paintWallpaper } from "./wallpaper";
 
-export type Theme = "dark" | "light";
+/** "wallpaper" follows the desktop wallpaper's colors, and is dark while there are none. */
+export type Theme = "dark" | "light" | "wallpaper";
 
 /** UI typeface. "system" = native stack; the rest are bundled woff2 (theme.css). */
 export type Font = "system" | "inter" | "lexend" | "atkinson";
 
 export const FONTS: { value: Font; label: string; hint: string }[] = [
-  { value: "system", label: "System", hint: "Your OS default UI font" },
+  { value: "system", label: "System", hint: "Your system's own font" },
   { value: "inter", label: "Inter", hint: "Modern, neutral, very legible at small sizes" },
   { value: "lexend", label: "Lexend", hint: "Engineered to reduce reading fatigue" },
   {
@@ -21,7 +23,7 @@ export interface Prefs {
   theme: Theme;
   dense: boolean;
   flatDeltas: boolean;
-  /** UI typeface for body/labels. Numbers always stay on the mono stack. */
+  /** Typeface for everything, numbers included. */
   font: Font;
   /** IANA zone for clock-time displays (Rotation schedules), or "auto" =
    *  follow the PC's zone. Countdowns are relative and unaffected. */
@@ -63,7 +65,7 @@ export function loadPrefs(): Prefs {
 
 export function applyPrefs(p: Prefs): void {
   const b = document.body.classList;
-  b.toggle("light", p.theme === "light");
+  if (!paintWallpaper(p.theme === "wallpaper")) b.toggle("light", p.theme === "light");
   b.toggle("dense", p.dense);
   b.toggle("flat-deltas", p.flatDeltas);
   b.toggle("hide-scan-tag", !p.showScanTag);

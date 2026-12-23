@@ -54,6 +54,7 @@ import type {
   WfmAccount,
   Worldstate,
 } from "./types";
+import type { WallpaperColors } from "./wallpaperTheme";
 
 // app
 export const appVersion = () => getVersion();
@@ -63,6 +64,8 @@ export const installAppUpdate = () => invoke<void>("install_app_update");
 export const restartApp = () => invoke<void>("restart_app");
 
 // startup / recovery (work without AppState — usable on the recovery screen)
+/** The wallpaper's colors, null where no theming tool writes them. */
+export const getWallpaperColors = () => invoke<WallpaperColors | null>("wallpaper_colors");
 export const startupStatus = () => invoke<StartupStatus>("startup_status");
 export const recoveryBackupDb = () => invoke<string>("recovery_backup_db");
 export const recoveryResetDb = () => invoke<void>("recovery_reset_db");

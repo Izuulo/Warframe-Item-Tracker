@@ -73,6 +73,7 @@ import type {
   RelicOcrPrefs,
   UpdateProgress,
 } from "../lib/types";
+import { useHasWallpaper } from "../lib/wallpaper";
 
 function Row({
   label,
@@ -805,6 +806,7 @@ export function Settings({
     if (n !== excludedMinPlat) setExcludedMin.mutate(n);
   };
 
+  const hasWallpaper = useHasWallpaper();
   const update = (patch: Partial<Prefs>) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);
@@ -827,21 +829,16 @@ export function Settings({
         </div>
         <Row label="Theme">
           <Seg
-            value={prefs.theme}
+            value={prefs.theme === "wallpaper" && !hasWallpaper ? "dark" : prefs.theme}
             options={[
               ["dark", "Dark"],
               ["light", "Light"],
+              ...(hasWallpaper ? [["wallpaper", "Wallpaper"] as [string, string]] : []),
             ]}
             onChange={(v) => update({ theme: v as Theme })}
           />
         </Row>
-        <Row
-          label="Font"
-          hint={
-            FONTS.find((f) => f.value === prefs.font)?.hint ??
-            "UI typeface — numbers stay monospaced"
-          }
-        >
+        <Row label="Font" hint={FONTS.find((f) => f.value === prefs.font)?.hint}>
           <Seg
             value={prefs.font}
             options={FONTS.map((f) => [f.value, f.label] as [string, string])}
