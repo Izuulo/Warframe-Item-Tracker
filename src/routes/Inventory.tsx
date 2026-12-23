@@ -45,7 +45,10 @@ const SOURCE_OPTS: readonly DropdownOption[] = [
   ["manual", "Added by hand"],
 ];
 // Short provenance tag for non-default sources (manual is the norm → no tag).
-const SRC_TAG: Record<string, string> = { de_scan: "SCAN", wfm_import: "WFM" };
+const SRC_TAG: Record<string, string> = {
+  de_scan: "Scanned",
+  wfm_import: "From listing",
+};
 
 // Full market value of a row (the optimistic "ceiling"): rank-aware value_plat for
 // mods/arcanes, else median × qty.
@@ -102,7 +105,7 @@ const Tile = memo(function Tile({
       ) : null}
       {listed ? (
         <span className="listed-mark" title="Listed on warframe.market">
-          <Icon name="tag" />
+          <Icon name="listings" />
         </span>
       ) : null}
       <span className="qty num">×{row.qty}</span>
@@ -237,7 +240,6 @@ const InvTable = memo(function InvTable({
               <td>
                 <ItemName
                   name={row.display_name}
-                  plat={plat}
                   thumb={row.thumbnail_url}
                   tags={
                     <>
@@ -247,17 +249,14 @@ const InvTable = memo(function InvTable({
                         listed={listed.has(row.slug)}
                       />
                       {row.excluded ? (
-                        <span className="itag itag-excl" title="excluded from valuation">
-                          EXCL
+                        <span className="itag" title="Not counted in your portfolio value">
+                          Excluded
                         </span>
                       ) : null}
                       {SRC_TAG[row.source] ? (
                         <span
-                          className={clsx(
-                            "itag",
-                            row.source === "de_scan" ? "itag-scan" : "itag-src",
-                          )}
-                          title={`added via ${row.source}`}
+                          className={clsx("itag", row.source === "de_scan" && "itag-scan")}
+                          title={`Added via ${row.source}`}
                         >
                           {SRC_TAG[row.source]}
                         </span>
@@ -412,7 +411,7 @@ function ViewOptions({
       }}
     >
       <span>{label}</span>
-      {active ? <span className="ck">✓</span> : null}
+      {active ? <Icon name="check" /> : null}
     </button>
   );
 
@@ -427,8 +426,7 @@ function ViewOptions({
           setOpen((o) => !o);
         }}
       >
-        <Icon name="sliders" />
-        <span className="cv">▾</span>
+        <Icon name="filter" />
       </button>
       {open ? (
         <div className="viewmenu r">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import type { ScreenId } from "../components/Sidebar";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
@@ -195,7 +196,6 @@ export function BuyList({
                   <td>
                     <ItemName
                       name={r.display_name}
-                      plat={r.median_plat}
                       thumb={r.thumbnail_url}
                       sub={r.part_type}
                       tags={
@@ -252,7 +252,7 @@ export function BuyList({
                       Bought
                     </button>{" "}
                     <button type="button" className="rm" onClick={() => remove.mutate(r.slug)}>
-                      ✕
+                      <Icon name="close" />
                     </button>
                   </td>
                 </tr>

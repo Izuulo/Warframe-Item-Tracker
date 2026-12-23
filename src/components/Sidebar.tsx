@@ -1,6 +1,6 @@
-import { useSummary } from "../hooks/queries";
-import { fmt } from "../lib/format";
-import { Icon } from "./Icon";
+import { clsx } from "../lib/format";
+import { usePersistedJSON } from "../lib/persist";
+import { Icon, type IconName } from "./Icon";
 
 export type ScreenId =
   | "home"
@@ -22,127 +22,134 @@ export type ScreenId =
   | "settings";
 
 interface NavDef {
-  id: ScreenId;
+  /** Also the name of its icon. */
+  id: ScreenId & IconName;
   label: string;
-  icon: string;
 }
 
-// Grouped by workflow so the 12 screens read as a small set of intents rather
-// than a flat list. A null `label` is an ungrouped lead item (Home).
-const GROUPS: { label: string | null; items: NavDef[] }[] = [
-  { label: null, items: [{ id: "home", label: "Home", icon: "home" }] },
+const HOME: NavDef = { id: "home", label: "Home" };
+
+// Grouped by workflow so the screens read as a small set of intents rather than a
+// flat list. Each group folds.
+const GROUPS: { label: string; items: NavDef[] }[] = [
   {
     label: "Portfolio",
     items: [
-      { id: "inventory", label: "Inventory", icon: "inventory" },
-      { id: "sets", label: "Sets", icon: "sets" },
-      { id: "arcanes", label: "Arcanes", icon: "arcane" },
-      { id: "relics", label: "Relics", icon: "box" },
-      { id: "ducats", label: "Ducats", icon: "coin" },
+      { id: "inventory", label: "Inventory" },
+      { id: "sets", label: "Sets" },
+      { id: "arcanes", label: "Arcanes" },
+      { id: "relics", label: "Relics" },
+      { id: "ducats", label: "Ducats" },
     ],
   },
   {
     label: "Trading",
     items: [
-      { id: "listings", label: "Listings", icon: "tag" },
-      { id: "sold", label: "Sold History", icon: "history" },
-      { id: "market", label: "Market", icon: "search" },
-      { id: "rivens", label: "Riven Search", icon: "search" },
+      { id: "listings", label: "Listings" },
+      { id: "sold", label: "Sold history" },
+      { id: "market", label: "Market" },
+      { id: "rivens", label: "Rivens" },
     ],
   },
   {
     label: "Planning",
     items: [
-      { id: "watchlist", label: "Watchlist", icon: "watchlist" },
-      { id: "buy", label: "Buy List", icon: "buy" },
-      { id: "trends", label: "Trends", icon: "trends" },
+      { id: "watchlist", label: "Watchlist" },
+      { id: "buy", label: "Buy list" },
+      { id: "trends", label: "Trends" },
     ],
   },
   {
     label: "World",
     items: [
-      { id: "rotation", label: "Rotation", icon: "timer" },
-      { id: "vendors", label: "Vendors", icon: "coin" },
+      { id: "rotation", label: "Rotation" },
+      { id: "vendors", label: "Vendors" },
     ],
-  },
-  {
-    label: "Account",
-    items: [{ id: "account", label: "Account", icon: "user" }],
   },
 ];
 
+const FOOT: NavDef[] = [
+  { id: "account", label: "Account" },
+  { id: "settings", label: "Settings" },
+];
+
+/** Every screen's name, for the top row. */
+export const TITLES = Object.fromEntries(
+  [HOME, ...GROUPS.flatMap((g) => g.items), ...FOOT].map((n) => [n.id, n.label]),
+) as Record<ScreenId, string>;
+
 export function Sidebar({
   screen,
+  hidden,
   onNavigate,
   onAdd,
   badges,
 }: {
   screen: ScreenId;
+  hidden: boolean;
   onNavigate: (id: ScreenId) => void;
   onAdd: () => void;
-  badges: Partial<Record<ScreenId, number>>;
+  badges: Partial<Record<ScreenId, string>>;
 }) {
-  const { data: summary } = useSummary();
+  const [shut, setShut] = usePersistedJSON<string[]>("wfit.navClosed", []);
+  const toggle = (label: string) =>
+    setShut((s) => (s.includes(label) ? s.filter((x) => x !== label) : [...s, label]));
+
+  const row = (n: NavDef) => (
+    <button
+      type="button"
+      className="nav-item"
+      data-screen={n.id}
+      aria-current={screen === n.id}
+      onClick={() => onNavigate(n.id)}
+    >
+      <Icon name={n.id} />
+      {n.label}
+      {badges[n.id] ? <span className="ct">{badges[n.id]}</span> : null}
+    </button>
+  );
 
   return (
-    <aside className="sidebar">
-      {/* Fixed-width inner column so content doesn't reflow while the width animates. */}
+    <aside className="sidebar" aria-hidden={hidden}>
+      {/* Keeps its width while the sidebar opens and shuts, so it slides rather than squeezes. */}
       <div className="sidebar-inner">
-        {/* Top strip — Add items plus room for the floating collapse toggle
-            (rendered in App); its border lines up with the topbar's. */}
-        <div className="nav-top">
-          <button type="button" className="nav-add" onClick={onAdd}>
-            <Icon name="plus" /> Add items
-          </button>
-        </div>
+        {/* Room for the show/hide button (App), and somewhere to drag the window by. */}
+        <div className="nav-top" data-tauri-drag-region />
+        <button type="button" className="nav-item" onClick={onAdd}>
+          <Icon name="plus" />
+          Add items
+        </button>
+        {row(HOME)}
 
-        {GROUPS.map((g) => (
-          <div className="nav-group" key={g.label ?? "home"}>
-            {g.label ? <div className="nav-group-h">{g.label}</div> : null}
-            {g.items.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                className="nav-item"
-                aria-current={screen === n.id}
-                onClick={() => onNavigate(n.id)}
-              >
-                <Icon name={n.icon} />
-                {n.label}
-                {badges[n.id] ? <span className="ct">{badges[n.id]}</span> : null}
-              </button>
-            ))}
-          </div>
-        ))}
-
-        <div className="nav-sp" />
-
-        <div className="qr">
-          <div className="qr-h">Quick read</div>
-          <div className="qr-row">
-            <span>Hot parts</span>
-            <b className="num">{fmt(summary?.hot_count ?? 0)}</b>
-          </div>
-          <div className="qr-row">
-            <span>At watch target</span>
-            <b className="num">{fmt(summary?.at_target_count ?? 0)}</b>
-          </div>
-          <div className="qr-row">
-            <span>Sold · 7d</span>
-            <b className="num">{fmt(summary?.sold_7d ?? 0)}p</b>
-          </div>
-        </div>
+        <nav className="nav-list" aria-label="Screens">
+          {GROUPS.map((g) => {
+            const closed = shut.includes(g.label);
+            return (
+              <div className={clsx("nav-group", closed && "shut")} key={g.label}>
+                <button
+                  type="button"
+                  className="nav-group-h"
+                  aria-expanded={!closed}
+                  onClick={() => toggle(g.label)}
+                >
+                  {g.label}
+                  <Icon name="chevron-down" />
+                </button>
+                {/* A folded group still shows the screen you're on. */}
+                {g.items.map((n) => (
+                  <div className={clsx("nav-fold", n.id === screen && "here")} key={n.id}>
+                    <div>{row(n)}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
 
         <div className="nav-foot">
-          <button
-            type="button"
-            className="nav-item"
-            aria-current={screen === "settings"}
-            onClick={() => onNavigate("settings")}
-          >
-            <Icon name="settings" />
-            Settings
-          </button>
+          {FOOT.map((n) => (
+            <div key={n.id}>{row(n)}</div>
+          ))}
         </div>
       </div>
     </aside>

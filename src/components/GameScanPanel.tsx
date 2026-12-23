@@ -8,6 +8,7 @@ import {
 } from "../hooks/queries";
 import { useEscape } from "../hooks/useEscape";
 import type { ScanDiffRow } from "../lib/types";
+import { Icon } from "./Icon";
 import { Scrim } from "./ui";
 
 // The exact phrase the backend (gamescan::consent) requires. Kept in sync by hand.
@@ -36,7 +37,7 @@ export function ReviewPanel({ rows, onClose }: { rows: ScanDiffRow[]; onClose: (
           <h2>Review game scan</h2>
           <span style={{ flex: 1 }} />
           <button type="button" className="x" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <div style={{ overflow: "auto", minHeight: 0 }}>

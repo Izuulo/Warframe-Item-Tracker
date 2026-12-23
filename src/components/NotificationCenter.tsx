@@ -90,13 +90,13 @@ export function NotificationCenter({
     <div className="notif" ref={wrapRef}>
       <button
         type="button"
-        className={clsx("icon-btn", unread > 0 && "has-unread")}
-        title="Notifications"
+        className="icon-btn"
+        title={unread > 0 ? `Notifications (${unread} new)` : "Notifications"}
         aria-label={unread > 0 ? `Notifications (${unread} new)` : "Notifications"}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="bell" />
-        {unread > 0 ? <span className="notif-badge">{unread > 9 ? "9+" : unread}</span> : null}
+        {unread > 0 ? <span className="notif-dot" /> : null}
       </button>
       {open ? (
         <div className="notif-menu">
@@ -125,7 +125,7 @@ export function NotificationCenter({
                     title="Clear"
                     onClick={(e) => dismiss(e, n.id)}
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
               ))

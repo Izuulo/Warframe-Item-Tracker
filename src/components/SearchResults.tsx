@@ -42,7 +42,7 @@ export function SearchResults({
       ) : (
         rows.map((r) => (
           <button key={r.slug} type="button" className="sr-row" onClick={() => onOpen(r.slug)}>
-            <Glyph name={r.display_name} plat={r.median_plat} thumb={r.thumbnail_url} />
+            <Glyph name={r.display_name} thumb={r.thumbnail_url} />
             <span className="sr-i">
               <span className="sr-n">
                 {r.display_name}

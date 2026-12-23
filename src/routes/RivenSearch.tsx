@@ -457,7 +457,7 @@ function StatPicker({
           <span className="rv-unit">{unitSuffix(a)}</span>
         </label>
         <button type="button" className="rm" title="Remove stat" onClick={onRemove}>
-          ✕
+          <Icon name="close" />
         </button>
       </div>
     );

@@ -124,7 +124,6 @@ export function SoldHistory({ onOpen }: { onOpen: (slug: string) => void }) {
                     <td>
                       <ItemName
                         name={r.display_name}
-                        plat={r.plat_per_unit}
                         thumb={r.thumbnail_url}
                         sub={CATEGORY_LABELS[r.category] ?? r.category}
                         tags={

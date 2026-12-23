@@ -4,7 +4,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useState } from "react";
 import { recoveryBackupDb, recoveryResetDb } from "../lib/api";
-import { TitleBar } from "./TitleBar";
+import { WindowControls } from "./WindowControls";
 
 export function RecoveryScreen({ error, dbPath }: { error: string; dbPath: string | null }) {
   const [backedUpTo, setBackedUpTo] = useState<string | null>(null);
@@ -37,7 +37,8 @@ export function RecoveryScreen({ error, dbPath }: { error: string; dbPath: strin
 
   return (
     <div className="win">
-      <TitleBar />
+      <div className="topbar" data-tauri-drag-region />
+      <WindowControls />
       <div className="recovery">
         <section className="tpanel recovery-panel">
           <div className="tpanel-h">

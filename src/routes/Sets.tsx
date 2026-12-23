@@ -228,17 +228,16 @@ function Row({
       <td>
         <ItemName
           name={s.set_name}
-          plat={s.set_value}
           sub={s.category}
           tags={
             <>
               {s.complete ? (
-                <span className="itag itag-complete" title="all parts owned">
-                  COMPLETE
+                <span className="itag itag-complete" title="You own every part">
+                  Complete
                 </span>
               ) : oneAway ? (
-                <span className="itag itag-oneaway" title="one part missing">
-                  ONE AWAY
+                <span className="itag itag-oneaway" title="One part missing">
+                  One away
                 </span>
               ) : null}
               <ItemTags listed={listed.has(s.set_slug)} />

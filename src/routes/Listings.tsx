@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Dropdown, type DropdownOption } from "../components/Dropdown";
+import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import { ListingForm } from "../components/ListingForm";
 import { Chip, Glyph, ItemName, Scrim, StatBox, TableStatus, rowAction } from "../components/ui";
@@ -66,7 +67,7 @@ function PickRow({
 }) {
   return (
     <button type="button" className="sr-row" onClick={() => onPick(slug)}>
-      <Glyph name={name} plat={plat} thumb={thumb} />
+      <Glyph name={name} thumb={thumb} />
       <span className="sr-i">
         <span className="sr-n">{name}</span>
         <span className="sr-s">{sub}</span>
@@ -121,7 +122,7 @@ function NewListingModal({
           <h2>New listing</h2>
           <span style={{ flex: 1 }} />
           <button type="button" className="x" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <div className="search" style={{ margin: 14 }}>
@@ -296,7 +297,7 @@ function RepricePanel({ rows, onClose }: { rows: RepriceRow[]; onClose: () => vo
         <h3>Reprice to best — review changes</h3>
         <span style={{ flex: 1 }} />
         <button type="button" className="x" onClick={onClose}>
-          ✕
+          <Icon name="close" />
         </button>
       </div>
       <table className="dtable">
@@ -315,12 +316,7 @@ function RepricePanel({ rows, onClose }: { rows: RepriceRow[]; onClose: () => vo
             return (
               <tr key={r.order_id} className={changed ? undefined : "row-hidden"}>
                 <td>
-                  <ItemName
-                    name={r.display_name}
-                    plat={r.new_price}
-                    thumb={r.thumbnail_url}
-                    sub={r.part_type}
-                  />
+                  <ItemName name={r.display_name} thumb={r.thumbnail_url} sub={r.part_type} />
                 </td>
                 <td className="r num">{fmt(r.current_price)}p</td>
                 <td className="r num">{fmt(r.new_price)}p</td>
@@ -564,7 +560,6 @@ function RecommendedTable({
                   <td>
                     <ItemName
                       name={r.rank != null ? `${r.display_name} (rank ${r.rank})` : r.display_name}
-                      plat={r.suggested_price}
                       thumb={r.thumbnail_url}
                       sub={r.part_type}
                       tags={<ItemTags trend={r.trend} vaulted={false} />}
@@ -848,7 +843,6 @@ export function Listings({
                         <td>
                           <ItemName
                             name={l.display_name}
-                            plat={l.your_price}
                             thumb={l.thumbnail_url}
                             sub={l.part_type}
                             tags={<ItemTags trend={l.trend} vaulted={l.is_vaulted} />}
@@ -860,13 +854,13 @@ export function Listings({
                         <td className="r num">{fmt(l.market_low)}p</td>
                         <td>
                           {!l.visible ? (
-                            <span className="badge">hidden</span>
+                            <span className="muted">Hidden</span>
                           ) : l.market_low == null ? (
                             <span className="muted">—</span>
                           ) : best ? (
-                            <span className="badge at">best</span>
+                            <span className="pos">Best</span>
                           ) : (
-                            <span className="badge above">+{fmt(over)}p over</span>
+                            <span className="muted">+{fmt(over)}p over</span>
                           )}
                         </td>
                         <td

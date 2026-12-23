@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   useAddToBuyList,
   useAddWatch,
@@ -9,13 +9,15 @@ import {
   useRemoveItem,
   useWfmAccount,
 } from "../hooks/queries";
-import { useEscape } from "../hooks/useEscape";
-import { clsx, fmt, pct, tier } from "../lib/format";
+import { clsx, fmt, pct } from "../lib/format";
 import type { HistoryPoint } from "../lib/types";
 import { openWiki } from "../lib/wiki";
+import { VaultedTag } from "./ItemTags";
 import { ListingForm } from "./ListingForm";
+import { SidePanel } from "./SidePanel";
 import { type Candle, CandleChart } from "./charts";
-import { Scrim } from "./ui";
+
+const PANEL = { widthKey: "wfit.drawerWidth", min: 360, start: 440 };
 
 const TF = ["24h", "7d", "30d", "90d"] as const;
 const TF_DAYS: Record<string, number> = { "24h": 2, "7d": 7, "30d": 30, "90d": 90 };
@@ -45,11 +47,7 @@ function RelicSourcesBox({ slug }: { slug: string }) {
               <td>
                 <span className="nm">
                   {s.display_name}
-                  {s.vaulted ? (
-                    <span className="itag itag-vault" title="vaulted relic — no longer farmable">
-                      VAULT
-                    </span>
-                  ) : null}
+                  {s.vaulted ? <VaultedTag /> : null}
                 </span>
               </td>
               <td className="r num">
@@ -106,50 +104,6 @@ export function Drawer({
   const watch = useAddWatch();
   const buy = useAddToBuyList();
   const remove = useRemoveItem();
-  // Route Escape to the topmost layer: when the nested listing form is open,
-  // close that (matching the form's own handler); otherwise close the drawer.
-  // The guard is what keeps the drawer from closing out from under an open form.
-  useEscape(listing ? () => setListing(false) : onClose);
-
-  // Resizable width — drag the grip on the drawer's left edge; remembered.
-  const [width, setWidth] = useState<number>(() => {
-    const saved = Number(localStorage.getItem("wfit.drawerWidth"));
-    return Number.isFinite(saved) && saved >= 360 ? saved : 440;
-  });
-  const widthRef = useRef(width);
-  widthRef.current = width;
-  const startResize = (e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const onMove = (ev: PointerEvent) => {
-      const w = Math.min(Math.max(window.innerWidth - ev.clientX, 360), window.innerWidth - 80);
-      widthRef.current = w;
-      setWidth(w);
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      document.body.style.userSelect = "";
-      try {
-        localStorage.setItem("wfit.drawerWidth", String(Math.round(widthRef.current)));
-      } catch {
-        // ignore persistence failures
-      }
-    };
-    document.body.style.userSelect = "none";
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
-  const grip = (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: pointer-only resize affordance (no keyboard equivalent)
-    <div
-      className="drawer-grip"
-      style={{ right: width }}
-      onPointerDown={startResize}
-      onClick={(e) => e.stopPropagation()}
-      title="Drag to resize"
-    />
-  );
 
   const candles = useMemo(() => {
     if (!item) return [];
@@ -171,19 +125,12 @@ export function Drawer({
 
   if (!item) {
     return (
-      <Scrim className="scrim" onClose={onClose}>
-        {grip}
-        <div className="drawer" style={{ width }}>
-          <div className="drawer-h">
-            <div className="di">
-              <div className="nm">{isError ? "Couldn't load this item." : "Loading…"}</div>
-            </div>
-            <button type="button" className="x" onClick={onClose}>
-              ✕
-            </button>
-          </div>
-        </div>
-      </Scrim>
+      <SidePanel
+        {...PANEL}
+        id={slug}
+        title={isError ? "Couldn't load this item." : "Loading…"}
+        onClose={onClose}
+      />
     );
   }
 
@@ -200,35 +147,27 @@ export function Drawer({
   const dPerPlat = item.ducats != null && price ? item.ducats / price : null;
 
   return (
-    <Scrim className="scrim" onClose={onClose}>
-      {grip}
-      <div className="drawer" style={{ width }}>
-        <div className="drawer-h">
-          <div className={clsx("ph", `t-${tier(price)}`)}>
-            {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" /> : null}
-          </div>
-          <div className="di">
-            <div className="nm">{item.display_name}</div>
-            <div className="sub">
-              {item.part_type} · {item.category}
-            </div>
-          </div>
-          <button type="button" className="x" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-
+    <>
+      <SidePanel
+        {...PANEL}
+        id={slug}
+        title={item.display_name}
+        sub={
+          <>
+            {item.part_type}, {item.category}
+          </>
+        }
+        onClose={onClose}
+      >
         <div className="price-row">
+          {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" /> : null}
           <div className="big num">
             {fmt(price)}
             <span className="u"> p</span>
           </div>
           <div className={clsx("num", delta == null ? "muted" : delta >= 0 ? "pos" : "neg")}>
-            {delta == null ? "—" : pct(delta)}
+            {delta == null ? "—" : `${pct(delta)} in 7 days`}
           </div>
-        </div>
-        <div className="price-sub">
-          {item.trend ? `trend ${item.trend}` : "no recent trend"} · synced from warframe.market
         </div>
 
         <div className="chart">
@@ -330,7 +269,7 @@ export function Drawer({
             <div className="cell">
               <div className="k">Confidence · basis</div>
               <div className="v num">
-                <span className={clsx("cf-tag", item.confidence)}>{item.confidence}</span>
+                <span className="cap">{item.confidence}</span>
                 {item.volume_7d != null ? (
                   <span className="u"> · {fmt(item.volume_7d)} trades/wk</span>
                 ) : null}
@@ -414,7 +353,7 @@ export function Drawer({
                   title="Connect a warframe.market session on the Listings screen to post orders"
                   onClick={() => onGoListings?.()}
                 >
-                  Connect to list →
+                  Connect to list
                 </button>
               )}
               <button
@@ -470,8 +409,8 @@ export function Drawer({
             Wiki ↗
           </button>
         </div>
-      </div>
+      </SidePanel>
       {listing ? <ListingForm slug={item.slug} onClose={() => setListing(false)} /> : null}
-    </Scrim>
+    </>
   );
 }

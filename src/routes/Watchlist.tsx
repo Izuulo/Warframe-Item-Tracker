@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useAddToBuyList, useListedSlugs, useRemoveWatch, useWatchlist } from "../hooks/queries";
@@ -11,7 +12,7 @@ import { watchlistSchema } from "../lib/searchSchemas";
 import type { WatchRow } from "../lib/types";
 
 // Gap from target as a fraction (how far the price still has to fall). null when
-// unknown; used both for the status badge and the gap-aware default ordering.
+// unknown; used both for the status and the gap-aware default ordering.
 const gapFrac = (r: WatchRow): number | null =>
   r.target_plat != null && r.median_plat != null && r.target_plat > 0
     ? (r.median_plat - r.target_plat) / r.target_plat
@@ -120,7 +121,6 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                     <td>
                       <ItemName
                         name={r.display_name}
-                        plat={r.median_plat}
                         thumb={r.thumbnail_url}
                         sub={r.part_type}
                         tags={
@@ -139,9 +139,9 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                     <td className="r">{r.target_plat == null ? "—" : `${fmt(r.target_plat)}p`}</td>
                     <td>
                       {at ? (
-                        <span className="badge at">at target</span>
+                        <span className="pos">At target</span>
                       ) : (
-                        <span className="badge above">
+                        <span className="muted">
                           {gap == null ? "—" : `+${Math.round(gap * 100)}% to go`}
                         </span>
                       )}
@@ -160,7 +160,7 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                         + buy
                       </button>{" "}
                       <button type="button" className="rm" onClick={() => remove.mutate(r.slug)}>
-                        ✕
+                        <Icon name="close" />
                       </button>
                     </td>
                   </tr>

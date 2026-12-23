@@ -1,28 +1,27 @@
-import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItems } from "./components/AddItems";
 import { Drawer } from "./components/Drawer";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon } from "./components/Icon";
-import { LiveBadge } from "./components/LiveBadge";
 import { NotificationCenter } from "./components/NotificationCenter";
+import { RefreshButton } from "./components/RefreshButton";
 import { RelicDrawer } from "./components/RelicDrawer";
 import { ResizeGrips } from "./components/ResizeGrips";
 import { RivenSavedSidebar } from "./components/RivenSavedSidebar";
 import { SetDrawer } from "./components/SetDrawer";
-import { type ScreenId, Sidebar } from "./components/Sidebar";
+import { type ScreenId, Sidebar, TITLES } from "./components/Sidebar";
 import { SyncNow } from "./components/SyncNow";
-import { TitleBar } from "./components/TitleBar";
 import { Toasts } from "./components/Toasts";
 import { GLOBAL_PREFIX, TopbarSearch } from "./components/TopbarSearch";
+import { WindowControls } from "./components/WindowControls";
 import {
   useLivePriceEvents,
   useNotificationEvents,
-  usePricesRefresh,
   usePricingProgress,
   useSummary,
-  useWorldstateHardReset,
 } from "./hooks/queries";
-import { clsx } from "./lib/format";
+import { clsx, fmt } from "./lib/format";
+import { holdPage } from "./lib/holdPage";
 import { type SearchKeyHandler, SearchProvider } from "./lib/searchContext";
 import { PAGE_SCHEMAS } from "./lib/searchSchemas";
 import { attachSmoothScroll } from "./lib/smoothScroll";
@@ -66,26 +65,6 @@ const SHEET_SCREENS = new Set<ScreenId>([
   "sold",
   "account",
 ]);
-
-const TITLES: Record<ScreenId, string> = {
-  home: "Home",
-  inventory: "Inventory",
-  sets: "Sets",
-  trends: "Trends",
-  watchlist: "Watchlist",
-  buy: "Buy List",
-  market: "Market",
-  rivens: "Riven Search",
-  listings: "Listings",
-  ducats: "Ducats",
-  arcanes: "Arcanes",
-  relics: "Relics",
-  rotation: "Rotation",
-  vendors: "Vendors",
-  account: "Account",
-  sold: "Sold History",
-  settings: "Settings",
-};
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>("home");
@@ -137,27 +116,29 @@ export default function App() {
     [],
   );
   const { data: summary } = useSummary();
-  const refresh = usePricesRefresh();
-  // On the Rotation screen the topbar refresh button repurposes itself as the
-  // world-state hard reset (discard backend caches, re-fetch every source).
-  const wsReset = useWorldstateHardReset();
   const { data: progress } = usePricingProgress();
   // Refetch value-bearing views the moment the backend heartbeat lands new data.
   useLivePriceEvents();
   // Refetch the notification list when the backend files new entries.
   useNotificationEvents();
 
-  // A sync is "in flight" while the manual refresh mutation runs OR a background
-  // drain is active — drives the spinning refresh icon + the topbar progress bar.
-  const syncing = refresh.isPending || !!progress?.active;
+  // The thin line under the top row while prices are being fetched.
   const syncPct =
     progress && progress.total > 0 ? `${(progress.priced / progress.total) * 100}%` : undefined;
 
   // Stable identity so memoized rows in every screen don't re-render when App
   // re-renders (e.g. the summary badge updating every 2s during a price sync).
   const open = useCallback((slug: string) => setDrawer(slug), []);
-  const openRelic = useCallback((tier: string, name: string) => setRelicDrawer({ tier, name }), []);
-  const openSet = useCallback((slug: string) => setSetDrawerSlug(slug), []);
+  // The page stays clickable beside an open panel, so picking another relic or set
+  // also drops the item lying on top of the old one.
+  const openRelic = useCallback((tier: string, name: string) => {
+    setDrawer(null);
+    setRelicDrawer({ tier, name });
+  }, []);
+  const openSet = useCallback((slug: string) => {
+    setDrawer(null);
+    setSetDrawerSlug(slug);
+  }, []);
 
   // Single navigation entry point: switch screen, clear the page search, and set
   // which Listings tab to land on (defaults to "mine" so only explicit links go
@@ -175,6 +156,9 @@ export default function App() {
     ) => {
       setScreen(s);
       setSearch("");
+      setDrawer(null);
+      setRelicDrawer(null);
+      setSetDrawerSlug(null);
       setListingsTab(opts?.listingsTab ?? "mine");
       setMarketSlug(opts?.marketSlug ?? null);
       setFocusSetSlug(opts?.focusSetSlug ?? null);
@@ -207,7 +191,7 @@ export default function App() {
   }, []);
 
   // Force-collapse when the window gets narrow; restore the manual choice when
-  // it's wide again, so a small window never wastes space on the 182px sidebar.
+  // it's wide again, so a small window never wastes space on the sidebar.
   useEffect(() => {
     const mq = window.matchMedia(NAV_NARROW);
     const onChange = (e: MediaQueryListEvent) =>
@@ -216,50 +200,61 @@ export default function App() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  // Give the page its final width as the sidebar starts to move (holdPage).
+  const navSettled = useRef(navCollapsed);
+  useLayoutEffect(() => {
+    if (navSettled.current === navCollapsed) return;
+    navSettled.current = navCollapsed;
+    const side = document.querySelector<HTMLElement>(".sidebar");
+    const open = side?.querySelector(".sidebar-inner")?.clientWidth ?? 0;
+    holdPage(side, navCollapsed ? 0 : open);
+  }, [navCollapsed]);
+
   const contentRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!contentRef.current) return;
     return attachSmoothScroll(contentRef.current);
   }, []);
 
-  const badges: Partial<Record<ScreenId, number>> = {
-    inventory: summary?.distinct_count || undefined,
-    watchlist: summary?.at_target_count || undefined,
+  const badges: Partial<Record<ScreenId, string>> = {
+    inventory: summary?.distinct_count ? fmt(summary.distinct_count) : undefined,
+    watchlist: summary?.at_target_count ? fmt(summary.at_target_count) : undefined,
   };
 
   return (
     <div className="win">
       <ResizeGrips />
-      <TitleBar />
       <div
         className={clsx(
           "shell",
           navCollapsed && "nav-collapsed",
-          screen === "rivens" && !rivenPanelOpen && "rsidebar-collapsed",
+          screen === "rivens" && (rivenPanelOpen ? "rsidebar-open" : "rsidebar-collapsed"),
         )}
       >
         <Sidebar
           screen={screen}
+          hidden={navCollapsed}
           onNavigate={navigate}
           onAdd={() => setAdding(true)}
           badges={badges}
         />
 
-        {/* Floats over the sidebar's top strip; slides to the window edge when
-            collapsed so it stays clickable to expand again. */}
+        {/* Stays in the window's top-left corner, so the same spot shows and hides it. */}
         <button
           type="button"
           className="icon-btn nav-toggle"
-          title={navCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={navCollapsed ? "Show sidebar" : "Hide sidebar"}
           aria-expanded={!navCollapsed}
           onClick={toggleNav}
         >
-          <Icon name="chevrons" />
+          <Icon name="sidebar" />
         </button>
 
         <main className="main">
-          <div className="topbar">
-            <div className="screen-title">{TITLES[screen]}</div>
+          <div className="topbar" data-tauri-drag-region>
+            <div className="screen-title" data-tauri-drag-region>
+              {TITLES[screen]}
+            </div>
             <TopbarSearch
               screen={screen}
               search={search}
@@ -268,7 +263,7 @@ export default function App() {
               keysRef={searchKeysRef}
               onOpen={open}
             />
-            <LiveBadge />
+            <span className="top-sp" data-tauri-drag-region />
             {screen === "rivens" ? (
               <button
                 type="button"
@@ -281,24 +276,9 @@ export default function App() {
               </button>
             ) : null}
             <SyncNow />
-            <button
-              type="button"
-              className={clsx(
-                "icon-btn",
-                (screen === "rotation" ? wsReset.isPending : syncing) && "spinning",
-              )}
-              title={
-                screen === "rotation"
-                  ? "Hard reset — discard cached world-state and re-fetch everything now"
-                  : "Refresh prices"
-              }
-              onClick={() => (screen === "rotation" ? wsReset.mutate() : refresh.mutate({}))}
-              disabled={screen === "rotation" ? wsReset.isPending : refresh.isPending}
-            >
-              <Icon name="refresh" />
-            </button>
+            <RefreshButton world={screen === "rotation"} />
             <NotificationCenter onNavigate={navigate} />
-            {syncing ? (
+            {progress?.active ? (
               <div className="topbar-prog">
                 <div
                   className={clsx("topbar-prog-fill", !syncPct && "indeterminate")}
@@ -343,7 +323,7 @@ export default function App() {
                 {screen === "listings" && <Listings onOpen={open} initialTab={listingsTab} />}
                 {screen === "ducats" && <Ducats onOpen={open} />}
                 {screen === "arcanes" && <Arcanes onOpen={open} />}
-                {screen === "relics" && <Relics onOpenRelic={openRelic} />}
+                {screen === "relics" && <Relics openRelic={relicDrawer} onOpenRelic={openRelic} />}
                 {screen === "rotation" && <Rotation onOpen={open} />}
                 {screen === "vendors" && <Vendors onOpen={open} />}
                 {screen === "account" && <Account onOpen={open} onNavigate={navigate} />}
@@ -358,13 +338,16 @@ export default function App() {
 
         {screen === "rivens" ? <RivenSavedSidebar onLoad={requestRivenLoad} /> : null}
 
+        {/* The right-hand panels render in here (SidePanel). */}
+        <aside className="dock" />
+        <WindowControls />
+
         {/* Mounted before the item Drawer so the item Drawer stacks on top (a drop
             name opened from here keeps the relic context underneath). */}
         {relicDrawer ? (
           <RelicDrawer
             tier={relicDrawer.tier}
             name={relicDrawer.name}
-            active={drawer == null}
             onClose={() => setRelicDrawer(null)}
             onOpen={open}
             onNavigate={(s, opts) => {
@@ -376,7 +359,6 @@ export default function App() {
         {setDrawerSlug ? (
           <SetDrawer
             slug={setDrawerSlug}
-            active={drawer == null}
             onClose={() => setSetDrawerSlug(null)}
             onOpen={open}
             onNavigate={(s, opts) => {

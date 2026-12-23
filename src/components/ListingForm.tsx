@@ -8,6 +8,7 @@ import {
 } from "../hooks/queries";
 import { useEscape } from "../hooks/useEscape";
 import { clsx, fmt } from "../lib/format";
+import { Icon } from "./Icon";
 import { Glyph, Scrim } from "./ui";
 
 /** When editing, the order is already posted: rank is fixed, only price/qty/visibility change. */
@@ -153,13 +154,13 @@ export function ListingForm({
           <h2>{isEdit ? "Edit listing" : "List for sale"}</h2>
           <span style={{ flex: 1 }} />
           <button type="button" className="x" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 
         {/* Item identity */}
         <div className="lf-head">
-          <Glyph name={item?.display_name ?? slug} plat={median} thumb={item?.thumbnail_url} />
+          <Glyph name={item?.display_name ?? slug} thumb={item?.thumbnail_url} />
           <div className="lf-id">
             <span className="lf-name">{item?.display_name ?? "Loading…"}</span>
             <span className="lf-meta">

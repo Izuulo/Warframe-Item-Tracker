@@ -285,7 +285,6 @@ function Screener({
                     <td>
                       <ItemName
                         name={r.display_name}
-                        plat={r.median_plat}
                         thumb={r.thumbnail_url}
                         tags={
                           <ItemTags
@@ -439,7 +438,7 @@ function ItemView({
         <button type="button" className="btn sm" onClick={onBack}>
           ← Back
         </button>
-        <Glyph name={picked.display_name} plat={median} thumb={picked.thumbnail_url} />
+        <Glyph name={picked.display_name} thumb={picked.thumbnail_url} />
         <div className="mkt-id">
           <button
             type="button"

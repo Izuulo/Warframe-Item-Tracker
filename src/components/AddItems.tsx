@@ -13,6 +13,7 @@ import {
 import { useEscape } from "../hooks/useEscape";
 import { clsx, fmt } from "../lib/format";
 import type { CatalogRow } from "../lib/types";
+import { Icon } from "./Icon";
 import { Scrim } from "./ui";
 
 // Which list the picker adds to — follows the screen it was opened from.
@@ -297,7 +298,7 @@ export function AddItems({
             />
           </div>
           <button type="button" className="x" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <HandlersCtx.Provider value={handlers}>

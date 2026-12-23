@@ -1,5 +1,5 @@
-// Dashboard — the action-first overview. The top stays fixed (the .fwx portfolio
-// hero + .rsetbar world strip); the lower half is a user-customizable widget grid
+// Dashboard — the action-first overview. The top stays fixed (two ruled lines of
+// facts); the rest is a user-customizable widget grid
 // (HomeWidgetGrid) — add/remove/move/resize tiles, each a glanceable preview of a
 // screen. Layout persists in localStorage.
 import { Countdown } from "../components/Countdown";
@@ -9,89 +9,53 @@ import { useSummary, useTrends, useWorldstate } from "../hooks/queries";
 import { clsx, fmt, fmtK, msUntil, nextUtc, pct, syncedAgo } from "../lib/format";
 import type { Summary, TrendsData, Worldstate } from "../lib/types";
 
-// ---------------------------------------------------------------------------
-// Portfolio hero (.fwx reuse, accent-tinted variant)
-// ---------------------------------------------------------------------------
+type Nav = (s: ScreenId, opts?: { listingsTab?: "mine" | "recommended" }) => void;
 
-function PortfolioHero({
-  summary,
-  trends,
+function Fact({
+  k,
+  v,
+  d,
+  tone,
+  title,
 }: {
-  summary: Summary | undefined;
-  trends: TrendsData | undefined;
+  k: string;
+  v: React.ReactNode;
+  d?: React.ReactNode;
+  tone?: string | null;
+  title?: string;
 }) {
-  const port7d = summary?.portfolio_7d;
-  // Liquidity = realizable / market ceiling — the app's core "how much is actually sellable".
-  const liquidPct =
-    summary && summary.total_plat > 0
-      ? Math.round((summary.realizable_plat / summary.total_plat) * 100)
-      : null;
-  const indexUp = (trends?.index_change ?? 0) >= 0;
   return (
-    <div className="fwx fwx--port">
-      <div className="fwx-top">
-        <span className="led" />
-        <span className="lbl">Portfolio · realizable</span>
-        <span>{fmt(summary?.distinct_count)} items · liquidation-adjusted</span>
-        <span className="status">● LIVE · synced {syncedAgo(summary?.last_synced ?? null)}</span>
-      </div>
-      <div className="fwx-main">
-        <div>
-          <div className="fwx-title">~{fmtK(summary?.realizable_plat)}p</div>
-          <div className="fwx-meta">
-            <span>ceiling {fmtK(summary?.total_plat)}p</span>
-            <span className="muted">·</span>
-            <span>{fmt(summary?.full_set_count)} full sets</span>
-          </div>
-        </div>
-        <div className="fwx-timer">
-          <div className={clsx("big", port7d != null && (port7d >= 0 ? "pos" : "neg"))}>
-            {port7d == null ? "—" : pct(port7d)}
-          </div>
-          <div className="tl">7d change</div>
-        </div>
-      </div>
-      <div className="fwx-counts">
-        <div
-          className="fwx-cell"
-          title="Realizable value as a share of the optimistic market ceiling"
-        >
-          <div className="v">{liquidPct == null ? "—" : `${liquidPct}%`}</div>
-          <div className="k">Liquid</div>
-        </div>
-        <div className="fwx-cell">
-          <div className={clsx("v", indexUp ? "pos" : "neg")}>
-            {trends ? pct(trends.index_change) : "—"}
-          </div>
-          <div className="k">Market 30d</div>
-        </div>
-        <div className="fwx-cell">
-          <div className="v">{fmt(summary?.hot_count)}</div>
-          <div className="k">Hot movers</div>
-        </div>
-        <div className="fwx-cell">
-          <div className="v">{fmtK(summary?.sold_7d)}p</div>
-          <div className="k">Sold 7d</div>
-        </div>
-      </div>
-    </div>
+    <span className="fact" title={title}>
+      <span className="k">{k}</span>
+      <span className={clsx("v", tone)}>{v}</span>
+      {d != null ? <span className="d">{d}</span> : null}
+    </span>
   );
 }
 
-// ---------------------------------------------------------------------------
-// World strip (.rsetbar reuse) — one click target for the Rotation screen
-// ---------------------------------------------------------------------------
+const upDown = (n: number | null | undefined) => (n == null ? null : n >= 0 ? "pos" : "neg");
 
-function WorldStrip({
+/** The two ruled lines at the top: what you have, and what the game is doing. */
+function Overview({
+  summary,
+  trends,
   ws,
-  lastSynced,
   onNavigate,
 }: {
+  summary: Summary | undefined;
+  trends: TrendsData | undefined;
   ws: Worldstate | undefined;
-  lastSynced: string | null | undefined;
-  onNavigate: (s: ScreenId, opts?: { listingsTab?: "mine" | "recommended" }) => void;
+  onNavigate: Nav;
 }) {
-  const ground = (ws?.fissures ?? []).filter((f) => msUntil(f.expiry) > 0 && !f.is_storm);
+  // Liquidity = realizable / market ceiling, the app's core "how much is actually sellable".
+  const liquid =
+    summary && summary.total_plat > 0
+      ? `${Math.round((summary.realizable_plat / summary.total_plat) * 100)}%`
+      : "—";
+  const change = summary?.portfolio_7d;
+
+  const live = (ws?.fissures ?? []).filter((f) => msUntil(f.expiry) > 0);
+  const ground = live.filter((f) => !f.is_storm);
   // If both Normal + Steel Path cascades are up, show the longer-lived one.
   const cascade = ground
     .filter((f) => /cascade/i.test(f.mission_type))
@@ -99,42 +63,58 @@ function WorldStrip({
   const omnia = ground
     .filter((f) => f.tier.toLowerCase() === "omnia")
     .sort((a, b) => msUntil(a.expiry) - msUntil(b.expiry))[0];
-  const cascadeLive = cascade !== undefined;
   const baro = ws?.baro;
-  const baroActive = baro?.active ?? false;
-  const baroIso = baro ? (baroActive ? baro.expiry : baro.activation) : null;
-  const fissuresLive = (ws?.fissures ?? []).filter((f) => msUntil(f.expiry) > 0).length;
+  const baroHere = baro?.active ?? false;
+
   return (
-    <button type="button" className="rsetbar r5" onClick={() => onNavigate("rotation")}>
-      {/* Live cascade tints the whole box like Rotation's .fwx.hit hero —
-          Steel Path carries the SP amber; a normal one stays green. */}
-      <span className={clsx("rsetbox", cascadeLive && (cascade.is_hard ? "hit-sp" : "hit"))}>
-        <span className="k">Void Cascade</span>
-        <span className={clsx("v", cascadeLive && (cascade.is_hard ? "sp" : "pos"))}>
-          {cascadeLive ? "Live" : <Countdown iso={omnia?.expiry} />}
-        </span>
-      </span>
-      <span className="rsetbox">
-        <span className="k">{baroActive ? "Baro · departs" : "Baro · arrives"}</span>
-        <span className="v">
-          <Countdown iso={baroIso} warnMs={12 * 3_600_000} soonMs={2 * 3_600_000} />
-        </span>
-      </span>
-      <span className="rsetbox">
-        <span className="k">Daily reset</span>
-        <span className="v">
-          <Countdown iso={nextUtc(0)} />
-        </span>
-      </span>
-      <span className="rsetbox">
-        <span className="k">Fissures live</span>
-        <span className="v">{fissuresLive}</span>
-      </span>
-      <span className="rsetbox">
-        <span className="k">Price data</span>
-        <span className="v">{syncedAgo(lastSynced ?? null)}</span>
-      </span>
-    </button>
+    <div className="overview">
+      <div className="facts">
+        <Fact
+          k="Portfolio"
+          v={`${fmtK(summary?.realizable_plat)}p`}
+          d={
+            <>
+              <span className={clsx(upDown(change))}>{change == null ? "—" : pct(change)}</span> in
+              7 days, up to {fmtK(summary?.total_plat)}p
+            </>
+          }
+          title="What you would get by selling into today's buy orders, and the most it could be worth"
+        />
+        <Fact
+          k="Sells right away"
+          v={liquid}
+          d={`${fmt(summary?.full_set_count)} full set${summary?.full_set_count === 1 ? "" : "s"}`}
+        />
+        <Fact
+          k="Market"
+          v={trends ? pct(trends.index_change) : "—"}
+          tone={upDown(trends?.index_change)}
+          d="in 30 days"
+        />
+        <Fact k="Hot items" v={fmt(summary?.hot_count)} d="rising in price" />
+        <Fact k="Sold" v={`${fmtK(summary?.sold_7d)}p`} d="in 7 days" />
+      </div>
+      <button type="button" className="facts" onClick={() => onNavigate("rotation")}>
+        <Fact
+          k={cascade ? "Void Cascade" : "Next Omnia change"}
+          v={cascade ? "Live" : <Countdown iso={omnia?.expiry} />}
+          tone={cascade ? (cascade.is_hard ? "sp" : "pos") : null}
+        />
+        <Fact
+          k={baroHere ? "Baro leaves in" : "Baro arrives in"}
+          v={
+            <Countdown
+              iso={baro ? (baroHere ? baro.expiry : baro.activation) : null}
+              warnMs={12 * 3_600_000}
+              soonMs={2 * 3_600_000}
+            />
+          }
+        />
+        <Fact k="Daily reset" v={<Countdown iso={nextUtc(0)} />} />
+        <Fact k="Fissures" v={live.length} />
+        <Fact k="Prices updated" v={syncedAgo(summary?.last_synced ?? null)} />
+      </button>
+    </div>
   );
 }
 
@@ -147,7 +127,7 @@ export function Dashboard({
   onNavigate,
 }: {
   onOpen: (slug: string) => void;
-  onNavigate: (s: ScreenId, opts?: { listingsTab?: "mine" | "recommended" }) => void;
+  onNavigate: Nav;
 }) {
   const { data: summary } = useSummary();
   const { data: ws } = useWorldstate();
@@ -155,8 +135,7 @@ export function Dashboard({
 
   return (
     <>
-      <PortfolioHero summary={summary} trends={trends} />
-      <WorldStrip ws={ws} lastSynced={summary?.last_synced} onNavigate={onNavigate} />
+      <Overview summary={summary} trends={trends} ws={ws} onNavigate={onNavigate} />
       <HomeWidgetGrid onOpen={onOpen} onNavigate={onNavigate} />
     </>
   );

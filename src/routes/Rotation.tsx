@@ -80,7 +80,7 @@ function FissureWatchHero({ ws }: { ws: Worldstate }) {
             {focus ? (
               <>
                 <span className={clsx("ftier", `t-${focus.tier.toLowerCase()}`)}>{focus.tier}</span>
-                {focus.is_hard ? <span className="badge sp">Steel Path</span> : null}
+                {focus.is_hard ? <span className="sp-tag">Steel Path</span> : null}
                 <span className="muted">·</span>
                 <span>{focus.node}</span>
               </>
@@ -249,8 +249,8 @@ function NightwavePanel({ nw }: { nw: Nightwave | null }) {
                 toggle.mutate({ vendorKey: "nightwave_acts", itemRef: c.id, checked: !c.checked })
               }
             />
-            <span className={clsx("tag", !c.is_daily && "weekly")}>
-              {c.is_daily ? "daily" : c.is_elite ? "elite" : "weekly"}
+            <span className="nw-kind">
+              {c.is_daily ? "Daily" : c.is_elite ? "Elite" : "Weekly"}
             </span>
             <span className="nw-t">{c.title}</span>
             <b className="num">{fmt(c.reputation)}</b>

@@ -13,14 +13,14 @@ import type { HeatRow, TrendRow } from "../lib/types";
 const TFS = ["24h", "7d", "30d", "90d"] as const;
 
 /** Headline % move plus the volatility-normalized z-score (the "is this actually
- *  unusual?" signal). The σ badge lights up once the move clears ±1 std dev. */
+ *  unusual?" signal). The σ figure takes the color once the move clears ±1 std dev. */
 function Move({ delta, z }: { delta: number; z: number }) {
   const cls = delta >= 0 ? "pos" : "neg";
   const notable = Math.abs(z) >= 1;
   return (
     <span className="mv">
       <span className={clsx("mvd num", cls)}>{pct(delta)}</span>
-      <span className={clsx("zbadge num", notable ? cls : "muted")}>
+      <span className={clsx("mvz num", notable ? cls : "muted")}>
         {z >= 0 ? "+" : ""}
         {z.toFixed(1)}σ
       </span>
@@ -267,7 +267,6 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
                   <td>
                     <ItemName
                       name={e.row.display_name}
-                      plat={e.row.median_plat}
                       thumb={e.row.thumbnail_url}
                       sub={
                         e.row.owned_qty > 0
@@ -281,22 +280,25 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
                           {e.signals.has("sell") ? (
                             <span
                               className="itag itag-sell"
-                              title="you own this — high in range or spiking"
+                              title="You own this and it is high in its range or spiking"
                             >
-                              SELL
+                              Sell
                             </span>
                           ) : null}
                           {e.signals.has("buy") ? (
-                            <span className="itag itag-buy" title="liquid and low in its range">
-                              BUY
+                            <span
+                              className="itag itag-buy"
+                              title="Sells often and is low in its range"
+                            >
+                              Buy
                             </span>
                           ) : null}
                           {e.signals.has("unusual") ? (
                             <span
                               className="itag itag-unusual"
-                              title="unusual volatility-adjusted move"
+                              title="Moved far more than it usually does"
                             >
-                              σ
+                              Unusual
                             </span>
                           ) : null}
                         </>

@@ -108,7 +108,6 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
                   <td>
                     <ItemName
                       name={r.display_name}
-                      plat={r.median_plat}
                       thumb={r.thumbnail_url}
                       sub={r.part_type}
                       tags={

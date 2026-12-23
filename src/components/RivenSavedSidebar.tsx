@@ -113,7 +113,7 @@ function SavedRow({
           <Icon name="bell" />
         </button>
         <button type="button" className="rsaved-del" title="Delete" onClick={onDelete}>
-          ✕
+          <Icon name="close" />
         </button>
       </div>
       {expanded ? (

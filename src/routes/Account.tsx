@@ -1,10 +1,11 @@
+import { open as openExternal } from "@tauri-apps/plugin-shell";
+import { useMemo, useState } from "react";
 // Account screen — a "Tenno trader profile" (Koala-direction redesign). An identity
 // header + three info columns (About/Account/Links) sit above a five-tab body:
 // Overview · Resources · Armory · Codex · Stats. Overview is sales-backed (works even
 // without a game scan); the rest read the persisted scan snapshot. Resources + Armory +
 // Overview are listing tabs wired to the topbar search.
-import { open as openExternal } from "@tauri-apps/plugin-shell";
-import { useMemo, useState } from "react";
+import { Icon } from "../components/Icon";
 import type { ScreenId } from "../components/Sidebar";
 import {
   BlockStatus,
@@ -509,7 +510,6 @@ function Overview({ onOpen, onNavigate }: { onOpen: OpenFn; onNavigate: NavFn })
                     <td>
                       <ItemName
                         name={t.display_name}
-                        plat={t.plat_per_unit}
                         thumb={t.thumbnail_url}
                         sub={t.qty > 1 ? `${t.qty}×` : undefined}
                       />
@@ -613,9 +613,9 @@ function ResourcesTab({ onOpen }: { onOpen: OpenFn }) {
             return (
               <div key={key} className="acc-rescard">
                 <button type="button" className="x" title="Remove" onClick={() => unpin(key)}>
-                  ✕
+                  <Icon name="close" />
                 </button>
-                <Glyph name={r.display_name} plat={null} thumb={r.icon_url} />
+                <Glyph name={r.display_name} thumb={r.icon_url} />
                 <div className="nm">{r.display_name}</div>
                 <div className="qty num">{fmtK(r.count)}</div>
                 <div className="sub">{r.kind}</div>
@@ -672,7 +672,7 @@ function ResourcesTab({ onOpen }: { onOpen: OpenFn }) {
                   </button>
                 </td>
                 <td>
-                  <ItemName name={r.display_name} plat={null} thumb={r.icon_url} />
+                  <ItemName name={r.display_name} thumb={r.icon_url} />
                 </td>
                 <td className="muted">{r.kind}</td>
                 <td className="r num">{fmt(r.count)}</td>
@@ -755,7 +755,7 @@ function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
                 {...(r.slug ? rowAction(() => onOpen(r.slug as string)) : {})}
               >
                 <td>
-                  <ItemName name={r.display_name} plat={null} thumb={r.icon_url} />
+                  <ItemName name={r.display_name} thumb={r.icon_url} />
                 </td>
                 <td className="muted">{CAT_LABEL[r.category] ?? r.category}</td>
                 <td className="r num">
@@ -764,7 +764,7 @@ function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
                 </td>
                 <td>
                   {r.mastered ? (
-                    <span className="badge at">mastered</span>
+                    <span className="pos">Mastered</span>
                   ) : (
                     <span className="muted">—</span>
                   )}
@@ -852,7 +852,7 @@ function BarRow({
 }) {
   return (
     <div className={clsx("acc-barrow", mono && "mono")}>
-      {mono ? <Glyph name={mono} plat={null} thumb={thumb} /> : null}
+      {mono ? <Glyph name={mono} thumb={thumb} /> : null}
       <div>
         <div className="nm">{name}</div>
         <div className="track">

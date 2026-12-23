@@ -282,11 +282,10 @@ function VendorCell({
       >
         <ItemName
           name={row.item}
-          plat={row.median_plat}
           thumb={row.thumbnail_url}
           tags={
             <>
-              {row.good_deal ? <span className="itag itag-deal">DEAL</span> : null}
+              {row.good_deal ? <span className="itag itag-deal">Deal</span> : null}
               {/* Eleanor's Coda rotation: progenitor bonus element + % */}
               {row.bonus ? <span className="itag itag-bonus num">{row.bonus}</span> : null}
               {owned && row.owned_qty > 1 ? (
@@ -299,8 +298,8 @@ function VendorCell({
       {/* Outside the truncating name span — the rank gate must survive narrow
           columns, so it sits as its own cell next to the cost. */}
       {row.rank != null ? (
-        <span className="itag itag-rank num vrank" title={`requires syndicate rank ${row.rank}`}>
-          R{row.rank}
+        <span className="itag itag-rank num vrank" title={`Needs syndicate rank ${row.rank}`}>
+          Rank {row.rank}
         </span>
       ) : null}
       <span className={clsx("vcost num", cur?.cls)}>
