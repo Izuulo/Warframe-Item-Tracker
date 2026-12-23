@@ -334,7 +334,6 @@ function MoversWidget({ w, h, focused, onOpen }: WidgetProps) {
       loading={inv.isLoading}
       error={inv.isError && !inv.data}
       big={fmt(movers.length)}
-      delta={lead?.delta_7d}
       spark={lead?.spark}
       sub="Big moves in 7 days"
       empty={!inv.isLoading && movers.length === 0 ? "No notable moves this week." : undefined}

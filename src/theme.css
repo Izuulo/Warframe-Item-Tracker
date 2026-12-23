@@ -35,6 +35,40 @@
   font-display: swap;
   src: url("/fonts/inter-700.woff2") format("woff2");
 }
+/* Lexend's own digits differ in width, so columns of numbers would not line up: it borrows
+   Inter's. */
+@font-face {
+  font-family: "Lexend Digits";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400.woff2") format("woff2");
+  unicode-range: U+30-39;
+}
+@font-face {
+  font-family: "Lexend Digits";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/inter-500.woff2") format("woff2");
+  unicode-range: U+30-39;
+}
+@font-face {
+  font-family: "Lexend Digits";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/inter-600.woff2") format("woff2");
+  unicode-range: U+30-39;
+}
+@font-face {
+  font-family: "Lexend Digits";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/inter-700.woff2") format("woff2");
+  unicode-range: U+30-39;
+}
 @font-face {
   font-family: "Lexend";
   font-style: normal;
@@ -161,7 +195,7 @@ body[data-font="inter"] {
   --sans: "Inter", var(--system);
 }
 body[data-font="lexend"] {
-  --sans: "Lexend", var(--system);
+  --sans: "Lexend Digits", "Lexend", var(--system);
 }
 body[data-font="atkinson"] {
   --sans: "Atkinson Hyperlegible", var(--system);
@@ -5848,13 +5882,15 @@ button.hw-nav:hover {
 /* Preview rows (shown when ≥2 tall) — fills the remaining height. */
 .hw-rows {
   display: flex;
-  flex-direction: column;
+  /* a row that doesn't fit wraps out of sight instead of being cut in half */
+  flex-flow: column wrap;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 /* Focused tile: the render cap comes off and the list scrolls in place. */
 .hw-rows.scroll {
+  flex-wrap: nowrap;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
