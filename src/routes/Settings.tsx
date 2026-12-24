@@ -1,9 +1,9 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { GameScanPanel } from "../components/GameScanPanel";
-import { Icon } from "../components/Icon";
 import { KeybindCapture } from "../components/KeybindCapture";
 import type { ScreenId } from "../components/Sidebar";
+import { NumberField, Row, Section, Seg, Switch } from "../components/settings";
 import {
   useAppVersion,
   useBackupNow,
@@ -44,6 +44,12 @@ const CAT_FLOORS: [string, string][] = [
   ["mod", "Mod"],
   ["arcane", "Arcane"],
 ];
+const RARITIES: [string, string][] = [
+  ["common", "Common"],
+  ["uncommon", "Uncommon"],
+  ["rare", "Rare"],
+  ["legendary", "Legendary"],
+];
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import {
   installAppUpdate,
@@ -75,63 +81,6 @@ import type {
 } from "../lib/types";
 import { useHasWallpaper } from "../lib/wallpaper";
 
-function Row({
-  label,
-  hint,
-  children,
-  flash,
-}: {
-  label: string;
-  // Detailed explanation, shown on hover behind a small ⓘ. Omit for
-  // self-evident controls so they stay clean.
-  hint?: string;
-  children: React.ReactNode;
-  /** Flash-highlight the row (arrived-at via a notification deep-link). */
-  flash?: boolean;
-}) {
-  return (
-    <div className={flash ? "set-row flash" : "set-row"}>
-      <div className="set-l">
-        <div className="set-k">
-          {label}
-          {hint ? (
-            <span className="set-i" title={hint}>
-              <Icon name="info" />
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="set-c">{children}</div>
-    </div>
-  );
-}
-
-function Seg({
-  value,
-  options,
-  onChange,
-}: {
-  value: string;
-  options: [string, string][];
-  onChange: (v: string) => void;
-}) {
-  return (
-    <div className="seg">
-      {options.map(([v, l]) => (
-        <button
-          key={v}
-          type="button"
-          className="chip"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-        >
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // Default while the pref query loads — matches the Rust `Default`.
 const NOTIF_DEFAULTS: NotificationPrefs = {
   master_enabled: true,
@@ -143,11 +92,6 @@ const NOTIF_DEFAULTS: NotificationPrefs = {
   weekly_reset: true,
   auto_check_updates: true,
 };
-
-const OFF_ON: [string, string][] = [
-  ["off", "Off"],
-  ["on", "On"],
-];
 
 /** Settings › About › Updates: check → install (with live download %) → restart.
  *  Windows never reaches the restart step — the installer exits the app itself.
@@ -234,7 +178,7 @@ function UpdatesRow({ flash }: { flash?: boolean }) {
   return (
     <Row
       label="Updates"
-      hint="Windows installs and Linux AppImages update in place; other installs link to GitHub."
+      hint="Windows and AppImage installs update in place. Others get a link to GitHub."
       flash={flash}
     >
       {body}
@@ -249,16 +193,19 @@ function Notifications() {
   const prefs = data ?? NOTIF_DEFAULTS;
   // Always write the full blob (the backend stores one JSON object), merging the patch.
   const save = (patch: Partial<NotificationPrefs>) => setPrefs.mutate({ ...prefs, ...patch });
-  // Per-event toggle row — disabled (and dimmed) while the master switch is off.
-  const Evt = (key: keyof NotificationPrefs, label: string, hint: string) => (
-    <Row label={label} hint={hint}>
-      <div style={{ opacity: prefs.master_enabled ? 1 : 0.4 }}>
-        <Seg
-          value={prefs[key] ? "on" : "off"}
-          options={OFF_ON}
-          onChange={(v) => prefs.master_enabled && save({ [key]: v === "on" })}
-        />
-      </div>
+  // One switch per event, dimmed while desktop notifications are off.
+  const Evt = (
+    key: keyof Omit<NotificationPrefs, "master_enabled">,
+    label: string,
+    hint: string,
+  ) => (
+    <Row label={label} hint={hint} off={!prefs.master_enabled}>
+      <Switch
+        label={label}
+        on={prefs[key]}
+        disabled={!prefs.master_enabled}
+        onChange={(on) => save({ [key]: on })}
+      />
     </Row>
   );
   const doTest = async () => {
@@ -271,57 +218,42 @@ function Notifications() {
   };
 
   return (
-    <section className="tpanel">
-      <div className="tpanel-h">
-        <h3>Notifications</h3>
-      </div>
+    <Section title="Notifications">
       <Row
-        label="Close to tray"
-        hint="Closing the window hides WFIT to the system tray instead of quitting. Reopen or quit it from the tray icon. (Needs a system tray; disabled automatically if one isn't available.)"
+        label="Keep running in the tray"
+        hint="Closing the window hides WFIT. Quit it from the tray icon."
       >
-        <Seg
-          value={prefs.close_to_tray ? "on" : "off"}
-          options={OFF_ON}
-          onChange={(v) => save({ close_to_tray: v === "on" })}
+        <Switch
+          label="Keep running in the tray"
+          on={prefs.close_to_tray}
+          onChange={(on) => save({ close_to_tray: on })}
         />
       </Row>
       {/* App-level background behavior like close-to-tray, not an OS toast —
           deliberately NOT gated by the master switch below. */}
-      <Row
-        label="Check for updates"
-        hint="Once a day, check GitHub for a new WFIT version and post an in-app notification. Nothing installs without you."
-      >
-        <Seg
-          value={prefs.auto_check_updates ? "on" : "off"}
-          options={OFF_ON}
-          onChange={(v) => save({ auto_check_updates: v === "on" })}
+      <Row label="Look for updates" hint="Once a day. Nothing installs without you.">
+        <Switch
+          label="Look for updates"
+          on={prefs.auto_check_updates}
+          onChange={(on) => save({ auto_check_updates: on })}
         />
       </Row>
-      <Row
-        label="Desktop notifications"
-        hint="Master switch for the OS notifications below. They fire from the background, so they reach you even while WFIT sits in the tray."
-      >
-        <Seg
-          value={prefs.master_enabled ? "on" : "off"}
-          options={OFF_ON}
-          onChange={(v) => save({ master_enabled: v === "on" })}
-        />
-      </Row>
-      {Evt(
-        "s_tier_arbitration",
-        "S/A-tier arbitrations",
-        "When a top-rated arbitration (community S or A tier) goes live.",
-      )}
-      {Evt("void_cascade", "Void Cascade fissures", "When a Void Cascade fissure appears.")}
-      {Evt("vendor_arrival", "Vendor arrivals", "When Baro Ki'Teer or Varzia is in.")}
-      {Evt("daily_reset", "Daily reset", "At the daily reset (00:00 UTC).")}
-      {Evt("weekly_reset", "Weekly reset", "At the weekly reset (Monday 00:00 UTC).")}
-      <Row label="Test" hint="Fire a sample notification now to confirm your OS shows them.">
-        <button type="button" className="btn" disabled={testing} onClick={doTest}>
-          {testing ? "Sending…" : "Send test"}
+      <Row label="Desktop notifications" hint="They also reach you while WFIT is in the tray.">
+        <button type="button" className="btn text" disabled={testing} onClick={doTest}>
+          {testing ? "Sending…" : "Send a test"}
         </button>
+        <Switch
+          label="Desktop notifications"
+          on={prefs.master_enabled}
+          onChange={(on) => save({ master_enabled: on })}
+        />
       </Row>
-    </section>
+      {Evt("s_tier_arbitration", "Good arbitrations", "When one rated S or A starts.")}
+      {Evt("void_cascade", "Void Cascade", "When a Void Cascade fissure opens.")}
+      {Evt("vendor_arrival", "Vendors", "When Baro Ki'Teer or Varzia arrives.")}
+      {Evt("daily_reset", "Daily reset", "At 00:00 UTC.")}
+      {Evt("weekly_reset", "Weekly reset", "Mondays at 00:00 UTC.")}
+    </Section>
   );
 }
 
@@ -339,71 +271,45 @@ function Overlay() {
   const { data } = useOverlayPrefs();
   const setPrefs = useSetOverlayPrefs();
   const prefs = data ?? OVERLAY_DEFAULTS;
-  const [durInput, setDurInput] = useState("");
-  // Show the live pref unless the user is mid-edit on the duration field.
-  const durValue = durInput !== "" ? durInput : String(prefs.duration_secs);
   // Always write the full blob (the backend stores one JSON object), merging the patch.
   const save = (patch: Partial<OverlayPrefs>) => setPrefs.mutate({ ...prefs, ...patch });
-  const commitDuration = () => {
-    const n = Math.round(Number(durInput));
-    if (durInput !== "" && Number.isFinite(n)) {
-      save({ duration_secs: Math.min(30, Math.max(1, n)) });
-    }
-    setDurInput("");
-  };
 
   return (
-    <section className="tpanel">
-      <div className="tpanel-h">
-        <h3>Cascade overlay</h3>
-      </div>
+    <Section title="Void Cascade overlay">
       <Row
-        label="Enable overlay"
-        hint="A global hotkey pops up a small always-on-top pill showing whether a Void Cascade fissure is live (tinted by relic tier) or how long until the Omnia rotation resets — without leaving the game."
+        label="Show it with a shortcut"
+        hint="A small note over the game: is Void Cascade up, or when does Omnia change."
       >
-        <Seg
-          value={prefs.enabled ? "on" : "off"}
-          options={OFF_ON}
-          onChange={(v) => save({ enabled: v === "on" })}
+        <Switch
+          label="Void Cascade overlay"
+          on={prefs.enabled}
+          onChange={(on) => save({ enabled: on })}
         />
       </Row>
       <Row
-        label="Hotkey"
-        hint="Click, then press your shortcut. Needs at least one modifier (Ctrl/Alt/Shift/Super). Pick a combo your game doesn't already bind."
+        label="Shortcut"
+        hint="Click, then press the keys. Use at least one of Ctrl, Alt, Shift or Super."
+        off={!prefs.enabled}
       >
-        <div style={{ opacity: prefs.enabled ? 1 : 0.4 }}>
-          <KeybindCapture value={prefs.hotkey} onChange={(hotkey) => save({ hotkey })} />
-        </div>
+        <KeybindCapture value={prefs.hotkey} onChange={(hotkey) => save({ hotkey })} />
       </Row>
-      <Row
-        label="On-screen time"
-        hint="How long the overlay stays visible per press (1–30 seconds)."
-      >
-        <div className="set-num" style={{ opacity: prefs.enabled ? 1 : 0.4 }}>
-          <input
-            type="number"
-            min={1}
-            max={30}
-            value={durValue}
-            onChange={(e) => setDurInput(e.target.value)}
-            onBlur={commitDuration}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-            }}
-          />
-          <span className="u">s</span>
-        </div>
+      <Row label="Stays on screen for" off={!prefs.enabled}>
+        <NumberField
+          label="Seconds on screen"
+          value={prefs.duration_secs}
+          unit="seconds"
+          min={1}
+          max={30}
+          onSave={(n) => save({ duration_secs: n })}
+        />
       </Row>
       {IS_LINUX ? (
-        <Row label="Heads-up">
-          <div className="set-note">
-            Run Warframe in <b>Borderless/Windowed Fullscreen</b> so the overlay can draw over it —
-            nothing composites over true exclusive fullscreen. On native Wayland, global hotkeys are
-            unreliable; an X11 session is recommended.
-          </div>
-        </Row>
+        <p className="set-note">
+          Run Warframe in <b>Borderless or Windowed Fullscreen</b>, or nothing can show over it.
+          Shortcuts are unreliable on native Wayland. An X11 session works best.
+        </p>
       ) : null}
-    </section>
+    </Section>
   );
 }
 
@@ -418,24 +324,15 @@ function RelicOcr() {
   const { data } = useRelicOcrPrefs();
   const setPrefs = useSetRelicOcrPrefs();
   const prefs = data ?? RELIC_OCR_DEFAULTS;
-  const [durInput, setDurInput] = useState("");
   const [testing, setTesting] = useState(false);
-  const durValue = durInput !== "" ? durInput : String(prefs.duration_secs);
   const save = (patch: Partial<RelicOcrPrefs>) =>
     setPrefs.mutate({ ...prefs, ...patch }, { onError: (e) => pushToast(errorMessage(e)) });
-  const commitDuration = () => {
-    const n = Math.round(Number(durInput));
-    if (durInput !== "" && Number.isFinite(n)) {
-      save({ duration_secs: Math.min(30, Math.max(3, n)) });
-    }
-    setDurInput("");
-  };
   const testCapture = async () => {
     setTesting(true);
     try {
       const cap = await triggerRelicCrack();
       if (cap.error) pushToast(cap.error);
-      else pushToast(`read ${cap.rewards.length} reward(s) in ${cap.ocr_ms}ms`, "info");
+      else pushToast(`Read ${cap.rewards.length} rewards in ${cap.ocr_ms} ms`, "info");
     } catch (e) {
       pushToast(errorMessage(e));
     } finally {
@@ -444,81 +341,65 @@ function RelicOcr() {
   };
 
   return (
-    <section className="tpanel">
-      <div className="tpanel-h">
-        <h3>Relic reward prices</h3>
-      </div>
+    <Section title="Relic reward prices">
       <Row
-        label="Enable capture"
-        hint="On the relic reward screen, press the hotkey: WFIT takes a one-off screenshot, reads the offered part names locally, and shows their platinum/ducat prices in a small HUD box top-left. Same approach as WFInfo — a screenshot read on your machine; no game files or memory are touched, DE has tolerated tools like this for years."
+        label="Read the reward screen with a shortcut"
+        hint="Takes one screenshot, reads the part names on your computer and shows their prices, the way WFInfo does. No game files or memory are touched."
       >
-        <Seg
-          value={prefs.enabled ? "on" : "off"}
-          options={OFF_ON}
-          onChange={(v) => save({ enabled: v === "on" })}
+        <Switch
+          label="Relic reward prices"
+          on={prefs.enabled}
+          onChange={(on) => save({ enabled: on })}
         />
       </Row>
       <Row
-        label="Hotkey"
-        hint="Click, then press your shortcut. Needs at least one modifier. Must differ from the Cascade overlay's key."
+        label="Shortcut"
+        hint="Click, then press the keys. It can't be the Void Cascade shortcut."
+        off={!prefs.enabled}
       >
-        <div style={{ opacity: prefs.enabled ? 1 : 0.4 }}>
-          <KeybindCapture value={prefs.hotkey} onChange={(hotkey) => save({ hotkey })} />
-        </div>
+        <KeybindCapture value={prefs.hotkey} onChange={(hotkey) => save({ hotkey })} />
       </Row>
       <Row
-        label="On-screen time"
-        hint="How long the price box stays visible (3–30 seconds; the reward choice window is about 10)."
+        label="Stays on screen for"
+        hint="You have about 10 seconds to choose a reward."
+        off={!prefs.enabled}
       >
-        <div className="set-num" style={{ opacity: prefs.enabled ? 1 : 0.4 }}>
-          <input
-            type="number"
-            min={3}
-            max={30}
-            value={durValue}
-            onChange={(e) => setDurInput(e.target.value)}
-            onBlur={commitDuration}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-            }}
-          />
-          <span className="u">s</span>
-        </div>
+        <NumberField
+          label="Seconds on screen"
+          value={prefs.duration_secs}
+          unit="seconds"
+          min={3}
+          max={30}
+          onSave={(n) => save({ duration_secs: n })}
+        />
       </Row>
       <Row
-        label="Test overlay"
-        hint="Shows the price box top-left with sample rows for the configured duration — check it's visible over the game without needing a reward screen."
+        label="Try it"
+        hint="Show the price box with sample prices, or read whatever is on screen now."
       >
         <button
           type="button"
           className="btn"
           onClick={() => testRelicOverlay().catch((e) => pushToast(errorMessage(e)))}
         >
-          Show test box
+          Show sample
         </button>
-      </Row>
-      <Row
-        label="Test capture"
-        hint="Runs the full pipeline right now against whatever is on screen (with the game up on the reward screen, you should see the box top-left)."
-      >
         <button
           type="button"
           className="btn"
           disabled={!prefs.enabled || testing}
           onClick={testCapture}
         >
-          {testing ? "Capturing…" : "Capture now"}
+          {testing ? "Reading…" : "Read now"}
         </button>
       </Row>
       {IS_LINUX ? (
-        <Row label="Heads-up">
-          <div className="set-note">
-            Run Warframe in <b>Borderless/Windowed Fullscreen</b> — capture and overlay both need
-            it. The game window is captured directly (X11), which works in a Wayland session too.
-          </div>
-        </Row>
+        <p className="set-note">
+          Run Warframe in <b>Borderless or Windowed Fullscreen</b>. This works in a Wayland session
+          too.
+        </p>
       ) : null}
-    </section>
+    </Section>
   );
 }
 
@@ -538,11 +419,11 @@ function DangerZone() {
   if (!armed) {
     return (
       <Row
-        label="Wipe all app data"
-        hint="Factory reset: erase inventory, sales, watchlist, settings and every cache, then restart as a fresh install. To test the new-user experience. Cannot be undone."
+        label="Erase everything"
+        hint="Inventory, sales, watchlist, settings and prices, then a restart as a fresh install. This can't be undone."
       >
         <button type="button" className="btn warn" onClick={() => setArmed(true)}>
-          Wipe…
+          Erase…
         </button>
       </Row>
     );
@@ -550,14 +431,13 @@ function DangerZone() {
   return (
     <div className="wipe-confirm">
       <div className="wipe-warn">
-        ⚠ This permanently erases <b>everything</b> — your whole inventory, sales history,
-        watchlist, buy list, settings, and all cached prices — and restarts the app empty. There is
-        no undo.
+        This erases <b>everything</b>: your inventory, sales, watchlist, buy list, settings and all
+        prices. WFIT then restarts empty. There is no undo.
       </div>
       <div className="wipe-act">
         <input
           type="text"
-          placeholder="type ERASE to confirm"
+          placeholder="Type ERASE to confirm"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           spellCheck={false}
@@ -569,7 +449,7 @@ function DangerZone() {
           disabled={confirm !== "ERASE" || wiping}
           onClick={doWipe}
         >
-          {wiping ? "Erasing…" : "Erase everything & restart"}
+          {wiping ? "Erasing…" : "Erase everything"}
         </button>
         <button
           type="button"
@@ -600,10 +480,7 @@ function SimPanel() {
   const busy = sim.isPending || clear.isPending;
   return (
     <>
-      <Row
-        label="Inventory size"
-        hint="How full the fake account is — the share of the catalog it owns. 100% ≈ a maxed, lived-in account (thousands of items); low is sparse."
-      >
+      <Row label="Inventory size" hint="How much of the catalog the made-up account owns.">
         <div className="sim-scale">
           <input
             type="range"
@@ -619,8 +496,8 @@ function SimPanel() {
         </div>
       </Row>
       <Row
-        label="Simulate fake inventory"
-        hint="Replace your inventory & account with random sets, mods, arcanes, resources and a plat/credit balance (profile shows random_user). Snapshots the DB to /backups first. For testing screens without a game scan."
+        label="Fill with made-up data"
+        hint="Replaces your inventory and account to test the screens. Makes a backup first."
       >
         {armed === "sim" ? (
           <div className="wipe-act">
@@ -633,7 +510,7 @@ function SimPanel() {
                 setArmed(null);
               }}
             >
-              {sim.isPending ? "Simulating…" : "Replace with fake data"}
+              {sim.isPending ? "Filling…" : "Replace my data"}
             </button>
             <button type="button" className="btn" disabled={busy} onClick={() => setArmed(null)}>
               Cancel
@@ -646,14 +523,11 @@ function SimPanel() {
             disabled={busy}
             onClick={() => setArmed("sim")}
           >
-            Simulate…
+            Fill…
           </button>
         )}
       </Row>
-      <Row
-        label="Clear simulated data"
-        hint="Empty the inventory + account snapshot and reset the profile name back to default. Use to return to a fresh state without a full app wipe."
-      >
+      <Row label="Clear made-up data" hint="Empties the inventory and account again.">
         {armed === "clear" ? (
           <div className="wipe-act">
             <button
@@ -692,8 +566,8 @@ function DevDashboardRow() {
       label="Web dashboard"
       hint={
         url
-          ? `Live stress & observability dashboard at ${url} — metrics, load generation, fault injection.`
-          : "Not running. Launch with `npm run tauri:dev:dash` to enable the dev dashboard."
+          ? `Metrics, load and fault tests at ${url}`
+          : "Not running. Start WFIT with npm run tauri:dev:dash."
       }
     >
       <button
@@ -753,36 +627,14 @@ export function Settings({
   const setExcluded = useSetExcludedRarities();
   const { data: excludedMinPlat = 0 } = useExcludedMinPlat();
   const setExcludedMin = useSetExcludedMinPlat();
-  const [minInput, setMinInput] = useState("");
-  useEffect(() => {
-    setMinInput(excludedMinPlat ? String(excludedMinPlat) : "");
-  }, [excludedMinPlat]);
   const { data: catFloors = {} } = useExcludedMinPlatByCat();
   const setCatFloors = useSetExcludedMinPlatByCat();
-  const [catInput, setCatInput] = useState<Record<string, string>>({});
-  useEffect(() => {
-    setCatInput(
-      Object.fromEntries(CAT_FLOORS.map(([k]) => [k, catFloors[k] ? String(catFloors[k]) : ""])),
-    );
-  }, [catFloors]);
-  const commitCatFloors = () => {
-    const next: Record<string, number> = {};
-    for (const [k] of CAT_FLOORS) {
-      const n = Math.max(0, Math.round(Number(catInput[k]) || 0));
-      if (n > 0) next[k] = n;
-    }
-    setCatFloors.mutate(next);
+  const saveCatFloor = (cat: string, n: number) => {
+    const { [cat]: _old, ...rest } = catFloors;
+    setCatFloors.mutate(n > 0 ? { ...rest, [cat]: n } : rest);
   };
   const { data: recMinPrice = 15 } = useRecMinPrice();
   const setRecMin = useSetRecMinPrice();
-  const [recMinInput, setRecMinInput] = useState("");
-  useEffect(() => {
-    setRecMinInput(String(recMinPrice));
-  }, [recMinPrice]);
-  const commitRecMin = () => {
-    const n = Math.max(0, Math.round(Number(recMinInput) || 0));
-    if (n !== recMinPrice) setRecMin.mutate(n);
-  };
   const [dev, setDevState] = useState(() => {
     try {
       return localStorage.getItem("wfit-dev") === "1";
@@ -801,11 +653,6 @@ export function Settings({
 
   const toggleRarity = (r: string) =>
     setExcluded.mutate(excluded.includes(r) ? excluded.filter((x) => x !== r) : [...excluded, r]);
-  const commitMinPlat = () => {
-    const n = Math.max(0, Math.round(Number(minInput) || 0));
-    if (n !== excludedMinPlat) setExcludedMin.mutate(n);
-  };
-
   const hasWallpaper = useHasWallpaper();
   const update = (patch: Partial<Prefs>) => {
     const next = { ...prefs, ...patch };
@@ -823,10 +670,7 @@ export function Settings({
 
   return (
     <div className="settings">
-      <section className="tpanel">
-        <div className="tpanel-h">
-          <h3>Appearance</h3>
-        </div>
+      <Section title="Appearance">
         <Row label="Theme">
           <Seg
             value={prefs.theme === "wallpaper" && !hasWallpaper ? "dark" : prefs.theme}
@@ -845,46 +689,29 @@ export function Settings({
             onChange={(v) => update({ font: v as Font })}
           />
         </Row>
-        <Row label="Density">
+        <Row label="Row height">
           <Seg
             value={prefs.dense ? "dense" : "comfy"}
             options={[
-              ["comfy", "Comfortable"],
-              ["dense", "Dense"],
+              ["comfy", "Normal"],
+              ["dense", "Small"],
             ]}
             onChange={(v) => update({ dense: v === "dense" })}
           />
         </Row>
-        <Row
-          label="Scan tag"
-          hint="Show a small “SCAN” tag on inventory rows imported via the game memory-scan"
-        >
-          <Seg
-            value={prefs.showScanTag ? "on" : "off"}
-            options={OFF_ON}
-            onChange={(v) => update({ showScanTag: v === "on" })}
-          />
-        </Row>
-        <Row label="Price deltas">
-          <Seg
-            value={prefs.flatDeltas ? "flat" : "color"}
-            options={[
-              ["color", "Colored"],
-              ["flat", "Flat"],
-            ]}
-            onChange={(v) => update({ flatDeltas: v === "flat" })}
+        <Row label="Colored price changes" hint="Green when a price rises, red when it falls.">
+          <Switch
+            label="Colored price changes"
+            on={!prefs.flatDeltas}
+            onChange={(on) => update({ flatDeltas: !on })}
           />
         </Row>
         <Row
           label="Time zone"
-          hint={`Clock times on the Rotation screen (arbitration schedule, data age). Countdowns are unaffected. Auto follows the PC's zone (${systemTimezone()}).`}
+          hint={`For clock times on Rotation. Automatic follows your computer (${systemTimezone()}).`}
         >
-          <select
-            className="tz-select"
-            value={prefs.timezone}
-            onChange={(e) => update({ timezone: e.target.value })}
-          >
-            <option value="auto">Auto (PC time zone)</option>
+          <select value={prefs.timezone} onChange={(e) => update({ timezone: e.target.value })}>
+            <option value="auto">Automatic</option>
             {timezoneOptions().map((tz) => (
               <option key={tz} value={tz}>
                 {tz}
@@ -892,7 +719,7 @@ export function Settings({
             ))}
           </select>
         </Row>
-      </section>
+      </Section>
 
       <Notifications />
 
@@ -900,37 +727,19 @@ export function Settings({
 
       <RelicOcr />
 
-      <section className="tpanel">
-        <div className="tpanel-h">
-          <h3>Portfolio valuation</h3>
-          {excluded.length > 0 ? (
-            <span className="meta">{excluded.length} rarity excluded</span>
-          ) : null}
-        </div>
+      <Section title="Portfolio value">
         <Row
-          label="Exclude mod rarities"
-          hint="Tap a rarity to drop those mods from your portfolio plat — your Realizable total, summary and Trends. They still show in your inventory, dimmed. (warframe.market exposes no rarity; these come from a bundled dataset.)"
+          label="Leave out mods"
+          hint="Mods of the picked rarities stop counting. They stay in your inventory, dimmed."
         >
           <div className="seg">
-            {(
-              [
-                ["common", "Common"],
-                ["uncommon", "Uncommon"],
-                ["rare", "Rare"],
-                ["legendary", "Legendary"],
-              ] as [string, string][]
-            ).map(([v, l]) => (
+            {RARITIES.map(([v, l]) => (
               <button
                 key={v}
                 type="button"
                 className="chip"
                 aria-pressed={excluded.includes(v)}
                 onClick={() => toggleRarity(v)}
-                title={
-                  excluded.includes(v)
-                    ? "Excluded — tap to count again"
-                    : "Counted — tap to exclude"
-                }
               >
                 {l}
               </button>
@@ -938,87 +747,60 @@ export function Settings({
           </div>
         </Row>
         {excluded.length > 0 ? (
-          <Row
-            label="Keep pricier mods"
-            hint="Within the excluded rarities, still count any mod worth at least this much plat (0 = exclude them all). E.g. set 30 and a 30p uncommon stays in your value."
-          >
-            <div className="set-num">
-              <input
-                type="number"
-                min={0}
-                value={minInput}
-                placeholder="0"
-                onChange={(e) => setMinInput(e.target.value)}
-                onBlur={commitMinPlat}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                }}
-              />
-              <span className="u">p</span>
-            </div>
+          <Row label="Except mods worth at least" hint="With 0, none of them count.">
+            <NumberField
+              label="Least platinum"
+              value={excludedMinPlat}
+              unit="p"
+              onSave={(n) => setExcludedMin.mutate(n)}
+            />
           </Row>
         ) : null}
         <Row
-          label="Hide cheap items by category"
-          hint="Drop items worth this much plat or less from your portfolio value (and dim them in the grid — use Inventory's “Hide excluded” to remove them from view). E.g. set Mod to 2 and every 1–2p mod stops counting. 0 = off."
+          label="Leave out cheap items"
+          hint="Items at this price or less stop counting. With 0, all of them count."
         >
           <div className="cat-mins">
             {CAT_FLOORS.map(([k, l]) => (
-              <label key={k} className="cat-min">
-                <span className="cat-min-l">{l}</span>
-                <span className="set-num">
-                  <input
-                    type="number"
-                    min={0}
-                    value={catInput[k] ?? ""}
-                    placeholder="0"
-                    onChange={(e) => setCatInput((s) => ({ ...s, [k]: e.target.value }))}
-                    onBlur={commitCatFloors}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                    }}
-                  />
-                  <span className="u">p</span>
-                </span>
-              </label>
+              <div key={k}>
+                {l}
+                <NumberField
+                  label={`${l}, platinum`}
+                  value={catFloors[k] ?? 0}
+                  unit="p"
+                  onSave={(n) => saveCatFloor(k, n)}
+                />
+              </div>
             ))}
           </div>
         </Row>
-      </section>
+      </Section>
 
-      <section className="tpanel">
-        <div className="tpanel-h">
-          <h3>Listing recommendations</h3>
-        </div>
-        <Row
-          label="Minimum sell price"
-          hint="Only recommend listing an item when its suggested price is at least this much plat per unit — below this it isn't worth the trade. Applies to the Listings → Recommended tab. Default 15."
-        >
-          <div className="set-num">
-            <input
-              type="number"
-              min={0}
-              value={recMinInput}
-              placeholder="15"
-              onChange={(e) => setRecMinInput(e.target.value)}
-              onBlur={commitRecMin}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-              }}
-            />
-            <span className="u">p</span>
-          </div>
+      <Section title="Listings">
+        <Row label="Recommend items worth at least" hint="Cheaper ones aren't worth the trade.">
+          <NumberField
+            label="Least platinum"
+            value={recMinPrice}
+            unit="p"
+            onSave={(n) => setRecMin.mutate(n)}
+          />
         </Row>
-      </section>
+        <Row label="warframe.market account">
+          <span className="muted">
+            {account?.connected
+              ? `${account.username}${account.has_session ? ", signed in" : ""}`
+              : "Not connected"}
+          </span>
+          <button type="button" className="btn" onClick={() => onNavigate("listings")}>
+            Manage
+          </button>
+        </Row>
+      </Section>
 
-      <section className="tpanel">
-        <div className="tpanel-h">
-          <h3>Data &amp; cache</h3>
-          <span className="meta">synced {syncedAgo(summary?.last_synced ?? null)}</span>
-        </div>
+      <Section title="Game data" about={`Updated ${syncedAgo(summary?.last_synced ?? null)}`}>
         <Row
           label="Update game data"
-          hint="After a Warframe patch: pull new items, ducats, vault changes, set composition and relics in one go (~a minute). Prices for new items fill in shortly after."
+          hint="After a Warframe patch: new items, relics, sets and vault changes. Takes about a minute."
         >
           <button type="button" className="btn" disabled={busy} onClick={() => updateAll.mutate()}>
             {updateAll.isPending ? "Updating…" : "Update"}
@@ -1036,26 +818,18 @@ export function Settings({
                 }
               />
             </div>
-            <span className="meta">
-              {updProg
-                ? `Step ${updProg.step}/${updProg.steps} · ${updProg.label}${
-                    updProg.total > 0 ? ` ${updProg.current}/${updProg.total}` : ""
-                  }`
-                : "Starting…"}
-            </span>
+            {updProg
+              ? `Step ${updProg.step} of ${updProg.steps}, ${updProg.label}${
+                  updProg.total > 0 ? ` ${updProg.current} of ${updProg.total}` : ""
+                }`
+              : "Starting…"}
           </div>
         ) : null}
         {upd && !updateAll.isPending ? (
-          <div className="meta" style={{ padding: "0 0 8px" }}>
-            {`+${upd.catalog_new} item${upd.catalog_new === 1 ? "" : "s"} (${upd.catalog_total} total) · `}
-            {upd.vault_refreshed ? "vault refreshed · " : "vault unchanged · "}
-            {`${upd.sets_synced} set parts · `}
-            {upd.relics_refreshed
-              ? `+${upd.relics_new} relic${upd.relics_new === 1 ? "" : "s"} (${upd.relics_total} total) · `
-              : "relics unchanged · "}
-            {upd.manifest_refreshed
-              ? `item manifest refreshed (${upd.manifest_total} items)`
-              : "manifest unchanged"}
+          <div className="upd-status">
+            {`Done: ${upd.catalog_new} new items, ${upd.relics_new} new relics, ${
+              upd.vault_refreshed ? "vault updated" : "vault unchanged"
+            }, ${upd.sets_synced} set parts checked.`}
           </div>
         ) : null}
         <Row label="Refresh prices">
@@ -1068,19 +842,19 @@ export function Settings({
             {prices.isPending ? "Refreshing…" : "Refresh"}
           </button>
         </Row>
-        <Row label="Refresh catalog">
+        <Row label="Refresh item list">
           <button type="button" className="btn" disabled={busy} onClick={() => catalog.mutate()}>
             {catalog.isPending ? "Refreshing…" : "Refresh"}
           </button>
         </Row>
-        <Row label="Sync set composition" hint="Fetch exact set parts per set (slower; throttled)">
+        <Row label="Refresh set parts" hint="Slower, because it asks for one set at a time.">
           <button type="button" className="btn" disabled={busy} onClick={() => sets.mutate()}>
-            {sets.isPending ? "Syncing…" : "Sync"}
+            {sets.isPending ? "Refreshing…" : "Refresh"}
           </button>
         </Row>
         <Row
-          label="Rebuild cache"
-          hint="Wipe prices, history & set data and re-fetch. Your inventory, sales and watchlist are untouched."
+          label="Start over with prices"
+          hint="Deletes prices, price history and set data and fetches them again. Your inventory, sales and watchlist stay."
         >
           <button
             type="button"
@@ -1088,20 +862,19 @@ export function Settings({
             disabled={busy}
             onClick={() => rebuild.mutate()}
           >
-            {rebuild.isPending ? "Rebuilding…" : "Rebuild"}
+            {rebuild.isPending ? "Working…" : "Start over"}
           </button>
         </Row>
-      </section>
+      </Section>
 
-      <section className="tpanel">
-        <div className="tpanel-h">
-          <h3>Backups</h3>
-          <span className="meta">snapshots also happen automatically before any DB migration</span>
-        </div>
+      <Section title="Backups">
         <Row
           label="Back up now"
-          hint="Snapshot the database into …/backups — the newest 10 are kept"
+          hint="The newest 10 are kept. WFIT also makes one before every database update."
         >
+          <button type="button" className="btn text" onClick={() => openBackupsDir()}>
+            Open folder
+          </button>
           <button
             type="button"
             className="btn"
@@ -1109,79 +882,40 @@ export function Settings({
             onClick={() => backup.mutate()}
           >
             {backup.isPending ? "Backing up…" : "Back up"}
-          </button>{" "}
-          <button type="button" className="btn" onClick={() => openBackupsDir()}>
-            Open folder
           </button>
         </Row>
-        {backups.length === 0 ? (
-          <div className="empty">No backups yet.</div>
-        ) : (
-          <div className="backup-list">
-            {backups.map((b) => (
-              <div key={b.file_name} className="backup-row">
-                <span className="num bk-name">{b.file_name}</span>
-                <span className="num bk-size">{fmtBytes(b.size_bytes)}</span>
-                <span className="muted bk-date">{new Date(b.modified_at).toLocaleString()}</span>
-              </div>
-            ))}
+        {backups.map((b) => (
+          <div key={b.file_name} className="backup-row num">
+            <span title={b.file_name}>{new Date(b.modified_at).toLocaleString()}</span>
+            {fmtBytes(b.size_bytes)}
           </div>
-        )}
-      </section>
-
-      <section className="tpanel">
-        <div className="tpanel-h">
-          <h3>warframe.market account</h3>
-        </div>
-        <Row label="Connection">
-          <span className="muted" style={{ marginRight: 10 }}>
-            {account?.connected
-              ? `${account.username}${account.has_session ? " · session active" : ""}`
-              : "Not connected"}
-          </span>
-          <button type="button" className="btn" onClick={() => onNavigate("listings")}>
-            Manage
-          </button>
-        </Row>
-      </section>
+        ))}
+      </Section>
 
       <GameScanPanel />
 
-      <section className="tpanel" ref={aboutRef}>
-        <div className="tpanel-h">
-          <h3>About</h3>
-        </div>
+      <Section title="About" at={aboutRef}>
         <Row label="Version">
-          <span className="num">v{version ?? "…"}</span>
+          <span className="num">{version ?? "…"}</span>
         </Row>
         <UpdatesRow flash={flashUpdates} />
-        <Row label="Data sources">
-          <span className="muted">warframe.market · warframestat.us</span>
+        <Row label="Prices and world info from">
+          <span className="muted">warframe.market, warframestat.us and DE</span>
         </Row>
         <Row label="Database">
           <span className="muted">$APPDATA/dev.finn.wfit/wfit.sqlite</span>
         </Row>
-        <Row label="Developer mode" hint="Reveals testing tools, including a full app wipe.">
-          <Seg
-            value={dev ? "on" : "off"}
-            options={[
-              ["off", "Off"],
-              ["on", "On"],
-            ]}
-            onChange={(v) => setDev(v === "on")}
-          />
+        <Row label="Developer mode" hint="Shows testing tools, one of which erases everything.">
+          <Switch label="Developer mode" on={dev} onChange={setDev} />
         </Row>
-      </section>
+      </Section>
 
       {dev ? (
-        <section className="tpanel">
-          <div className="tpanel-h">
-            <h3>Developer</h3>
-          </div>
+        <Section title="Developer">
           <DevDashboardRow />
           <SimPanel />
           <DangerZone />
-        </section>
+        </Section>
       ) : null}
     </div>
   );

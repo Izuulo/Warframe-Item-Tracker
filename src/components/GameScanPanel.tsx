@@ -9,6 +9,7 @@ import {
 import { useEscape } from "../hooks/useEscape";
 import type { ScanDiffRow } from "../lib/types";
 import { Icon } from "./Icon";
+import { Row, Section } from "./settings";
 import { Scrim } from "./ui";
 
 // The exact phrase the backend (gamescan::consent) requires. Kept in sync by hand.
@@ -17,6 +18,12 @@ const CONSENT_PHRASE = "I understand and accept the risk involved in using this 
 export function errMessage(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
 }
+
+const CHANGE: Record<string, [string, string]> = {
+  added: ["New", "pos"],
+  changed: ["Changed", "hot"],
+  removed: ["Gone", "neg"],
+};
 
 /** The reviewable diff (added / changed / removed) before anything is written.
  *  Shared: opened from Settings' GameScanPanel and the topbar SyncNow button. */
@@ -47,8 +54,8 @@ export function ReviewPanel({ rows, onClose }: { rows: ScanDiffRow[]; onClose: (
                 <th style={{ width: 32 }} />
                 <th>Item</th>
                 <th>Change</th>
-                <th className="r">Have now</th>
-                <th className="r">Scan</th>
+                <th className="r">You have</th>
+                <th className="r">In the game</th>
               </tr>
             </thead>
             <tbody>
@@ -63,10 +70,12 @@ export function ReviewPanel({ rows, onClose }: { rows: ScanDiffRow[]; onClose: (
                   </td>
                   <td>{r.display_name}</td>
                   <td>
-                    <span className={`tag ${r.status}`}>{r.status}</span>
+                    <span className={CHANGE[r.status]?.[1]}>
+                      {CHANGE[r.status]?.[0] ?? r.status}
+                    </span>
                     {r.source && r.source !== "de_scan" ? (
-                      <span className="muted" style={{ marginLeft: 6 }}>
-                        ({r.source})
+                      <span className="itag">
+                        {r.source === "manual" ? "Added by hand" : "From listings"}
                       </span>
                     ) : null}
                   </td>
@@ -78,9 +87,7 @@ export function ReviewPanel({ rows, onClose }: { rows: ScanDiffRow[]; onClose: (
           </table>
         </div>
         <div className="modal-f">
-          <div className="info">
-            The scan is authoritative for its rows; your <b>manual</b> items are never auto-removed.
-          </div>
+          <div className="info">Items you added by hand are never removed by a scan.</div>
           <span className="sp" style={{ flex: 1 }} />
           {apply.isError ? (
             <span className="muted neg" style={{ marginRight: 8 }}>
@@ -99,8 +106,8 @@ export function ReviewPanel({ rows, onClose }: { rows: ScanDiffRow[]; onClose: (
             }
           >
             {apply.isPending
-              ? "Applying…"
-              : `Apply ${selected.length} change${selected.length === 1 ? "" : "s"}`}
+              ? "Saving…"
+              : `Save ${selected.length} change${selected.length === 1 ? "" : "s"}`}
           </button>
         </div>
       </div>
@@ -130,114 +137,91 @@ export function GameScanPanel() {
   };
 
   return (
-    <section className="tpanel">
-      <div className="tpanel-h">
-        <h3>Game inventory (beta)</h3>
-        <span className="meta neg">ban-risk · off by default</span>
-      </div>
-
-      <div className="set-row">
-        <div className="set-l">
-          <div className="set-k">Read owned items from the running game</div>
-          <div className="set-h">
-            Reads the live game client's memory for your true owned counts.{" "}
-            <b>Violates DE's Terms of Service and could get your account banned.</b> Linux &amp;
-            Windows only.
-          </div>
-        </div>
-        <div className="set-c">
-          {!supported ? (
-            <span
-              className="muted"
-              title="macOS blocks reading another app's memory (SIP / hardened runtime), and Warframe has no native Mac client."
-            >
-              Not available on macOS
-            </span>
-          ) : consented ? (
-            <span className="seg">
-              <span className="chip" aria-pressed>
-                Consented
-              </span>
-              <button
-                type="button"
-                className="chip"
-                disabled={revoke.isPending}
-                onClick={() => revoke.mutate()}
-              >
-                Revoke
-              </button>
-            </span>
-          ) : null}
-        </div>
-      </div>
+    <Section title="Game scan" about="Beta">
+      <Row
+        label="Read what you own from the running game"
+        hint={
+          <>
+            Reads the game's memory for your real counts.{" "}
+            <b className="neg">
+              This breaks DE's Terms of Service and could get your account banned.
+            </b>{" "}
+            Linux and Windows only.
+          </>
+        }
+      >
+        {!supported ? (
+          <span
+            className="muted"
+            title="macOS doesn't let one app read another's memory, and Warframe has no Mac version."
+          >
+            Not available on macOS
+          </span>
+        ) : consented ? (
+          <button
+            type="button"
+            className="btn"
+            disabled={revoke.isPending}
+            onClick={() => revoke.mutate()}
+          >
+            Turn off
+          </button>
+        ) : (
+          <span className="muted">Off</span>
+        )}
+      </Row>
 
       {supported && !consented ? (
-        <div className="set-row">
-          <div className="set-l">
-            <div className="set-k">Accept the risk to enable</div>
-            <div className="set-h">
+        <Row
+          label="Accept the risk to turn it on"
+          hint={
+            <>
               Type exactly: <code>{CONSENT_PHRASE}</code>
-            </div>
-          </div>
-          <div className="set-c" style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input
-              type="text"
-              value={phrase}
-              placeholder="type the phrase…"
-              onChange={(e) => setPhrase(e.target.value)}
-              style={{
-                width: 280,
-                background: "var(--panel)",
-                color: "var(--ink)",
-                border: "1px solid var(--line-2)",
-                padding: "4px 6px",
-              }}
-            />
-            <button
-              type="button"
-              className="btn warn"
-              disabled={phrase.trim() !== CONSENT_PHRASE || consent.isPending}
-              onClick={() => consent.mutate(phrase, { onSuccess: () => setPhrase("") })}
-            >
-              {consent.isPending ? "…" : "I accept"}
-            </button>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <input
+            type="text"
+            aria-label="The sentence, typed exactly"
+            value={phrase}
+            onChange={(e) => setPhrase(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn warn"
+            disabled={phrase.trim() !== CONSENT_PHRASE || consent.isPending}
+            onClick={() => consent.mutate(phrase, { onSuccess: () => setPhrase("") })}
+          >
+            I accept
+          </button>
+        </Row>
       ) : null}
 
       {supported && consented ? (
-        <div className="set-row">
-          <div className="set-l">
-            <div className="set-k">Scan now</div>
-            <div className="set-h">
-              {running
-                ? "Warframe detected — scan, review the diff, then apply."
-                : "Start Warframe and log in; this button enables once it's detected."}
-            </div>
-          </div>
-          <div className="set-c">
-            <button
-              type="button"
-              className="btn"
-              disabled={!running || preview.isPending}
-              onClick={runScan}
-            >
-              {preview.isPending ? "Scanning…" : "Scan now"}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {preview.isError ? (
-        <div className="set-row">
-          <div className="set-l">
-            <div className="set-h neg">{errMessage(preview.error)}</div>
-          </div>
-          <div className="set-c" />
-        </div>
+        <Row
+          label="Scan now"
+          hint={
+            preview.isError ? (
+              <span className="neg">{errMessage(preview.error)}</span>
+            ) : running ? (
+              "Warframe is running. You see every change before it is saved."
+            ) : (
+              "Start Warframe and log in first."
+            )
+          }
+        >
+          <button
+            type="button"
+            className="btn"
+            disabled={!running || preview.isPending}
+            onClick={runScan}
+          >
+            {preview.isPending ? "Scanning…" : "Scan"}
+          </button>
+        </Row>
       ) : null}
 
       {diff ? <ReviewPanel rows={diff} onClose={() => setDiff(null)} /> : null}
-    </section>
+    </Section>
   );
 }

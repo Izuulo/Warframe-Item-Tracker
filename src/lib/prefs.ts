@@ -10,12 +10,12 @@ export type Font = "system" | "inter" | "lexend" | "atkinson";
 
 export const FONTS: { value: Font; label: string; hint: string }[] = [
   { value: "system", label: "System", hint: "Your system's own font" },
-  { value: "inter", label: "Inter", hint: "Modern, neutral, very legible at small sizes" },
-  { value: "lexend", label: "Lexend", hint: "Engineered to reduce reading fatigue" },
+  { value: "inter", label: "Inter", hint: "Neutral and clear at small sizes" },
+  { value: "lexend", label: "Lexend", hint: "Wide letters, easy on the eyes" },
   {
     value: "atkinson",
     label: "Atkinson",
-    hint: "Atkinson Hyperlegible — max character distinction",
+    hint: "Letters that are hard to mix up",
   },
 ];
 
@@ -30,7 +30,6 @@ export interface Prefs {
   timezone: string;
   /** Show the "SCAN" provenance tag on inventory rows imported via the game
    *  memory-scan. Off by default — it's visual clutter for most users. */
-  showScanTag: boolean;
 }
 
 const KEY = "wfit.prefs";
@@ -40,7 +39,6 @@ const DEFAULTS: Prefs = {
   flatDeltas: false,
   font: "system",
   timezone: "auto",
-  showScanTag: false,
 };
 
 /** The PC's current IANA zone (what "auto" resolves to). */
@@ -68,7 +66,6 @@ export function applyPrefs(p: Prefs): void {
   if (!paintWallpaper(p.theme === "wallpaper")) b.toggle("light", p.theme === "light");
   b.toggle("dense", p.dense);
   b.toggle("flat-deltas", p.flatDeltas);
-  b.toggle("hide-scan-tag", !p.showScanTag);
   if (p.font === "system") delete document.body.dataset.font;
   else document.body.dataset.font = p.font;
 }

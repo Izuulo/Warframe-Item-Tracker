@@ -54,13 +54,13 @@ export function KeybindCapture({
   return (
     <button
       type="button"
-      className="chip kb-capture"
+      className="btn kb-capture"
       aria-pressed={capturing}
       onClick={() => setCapturing(true)}
       onKeyDown={capturing ? onKeyDown : undefined}
       onBlur={() => setCapturing(false)}
     >
-      {capturing ? "Press keys…" : prettyAccel(value) || "Set hotkey"}
+      {capturing ? "Press keys…" : prettyAccel(value) || "Set a shortcut"}
     </button>
   );
 }

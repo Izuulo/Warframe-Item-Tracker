@@ -1,18 +1,18 @@
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { useMemo, useState } from "react";
-// Account screen — a "Tenno trader profile" (Koala-direction redesign). An identity
-// header + three info columns (About/Account/Links) sit above a five-tab body:
-// Overview · Resources · Armory · Codex · Stats. Overview is sales-backed (works even
-// without a game scan); the rest read the persisted scan snapshot. Resources + Armory +
-// Overview are listing tabs wired to the topbar search.
+// Account screen: who you are and what you hold, above five tabs (Overview, Resources,
+// Armory, Codex, Stats). Overview is built from your recorded sales, so it works without
+// a game scan; the rest read the last scan. Overview, Resources and Armory are listing
+// tabs wired to the topbar search.
+import { Dropdown } from "../components/Dropdown";
 import { Icon } from "../components/Icon";
 import type { ScreenId } from "../components/Sidebar";
 import {
   BlockStatus,
   Chip,
-  Glyph,
   ItemName,
   SortTh,
+  StatBox,
   TableStatus,
   rowAction,
 } from "../components/ui";
@@ -77,324 +77,125 @@ export function Account({ onOpen, onNavigate }: { onOpen: OpenFn; onNavigate: Na
   const { data: status } = useGameScanStatus();
   const scan = useAccountScan();
 
-  const hasData = profile?.has_data ?? false;
+  const p = profile?.has_data ? profile : null;
   const canScan = (status?.supported && status?.consented && status?.warframe_running) ?? false;
   const name = wfm?.username ?? profile?.equipped_glyph_name ?? "Tenno";
 
+  const tabs = TABS.map(([id, label]) => (
+    <Chip key={id} active={tab === id} onClick={() => setTab(id)}>
+      {label}
+    </Chip>
+  ));
+
   return (
     <>
-      {/* header: emblem · identity · actions */}
       <div className="acc-head">
-        <Emblem size={64} />
-        <div className="acc-id">
-          <div className="acc-name">{name}</div>
-          {/* The URL takes the profile *slug*, not the in-game name — /profile/<name>
-              404s for anyone whose name isn't already its own slug. */}
-          {wfm?.slug ? (
-            <button
-              type="button"
-              className="acc-handle lnk"
-              onClick={() => openExternal(`https://warframe.market/profile/${wfm.slug}`)}
-            >
-              warframe.market/profile/{wfm.slug} ↗
-            </button>
-          ) : (
-            <span className="acc-handle">not connected to warframe.market</span>
-          )}
-        </div>
-        <div className="acc-actions">
+        <h2>{name}</h2>
+        {p ? <span className="muted">{about(p)}</span> : null}
+        <span className="sp" />
+        {/* The URL takes the profile *slug*, not the in-game name — /profile/<name>
+            404s for anyone whose name isn't already its own slug. */}
+        {wfm?.slug ? (
           <button
             type="button"
-            className="btn pri sm"
-            disabled={!canScan || scan.isPending}
-            onClick={() => scan.mutate()}
-            title={
-              canScan
-                ? "Scan the running game — refreshes account, relics and nightwave progress"
-                : "Needs consent + a running game (Settings → Game inventory)"
-            }
+            className="btn text"
+            onClick={() => openExternal(`https://warframe.market/profile/${wfm.slug}`)}
           >
-            {scan.isPending ? "Scanning…" : "⟳ Scan account"}
+            warframe.market profile
           </button>
-          <button
-            type="button"
-            className="icon-btn"
-            title="Settings"
-            onClick={() => onNavigate("settings")}
-          >
-            ⚙
+        ) : (
+          <button type="button" className="btn text" onClick={() => onNavigate("settings")}>
+            Connect warframe.market
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          className="btn"
+          disabled={!canScan || scan.isPending}
+          onClick={() => scan.mutate()}
+          title={
+            canScan
+              ? "Reads your account, relics and Nightwave progress from the running game"
+              : "Start Warframe first, and allow the game scan in Settings"
+          }
+        >
+          {scan.isPending ? "Scanning…" : "Scan account"}
+        </button>
       </div>
-
-      {/* info columns */}
-      <div className="acc-cols">
-        <AboutCol profile={profile} ign={name} />
-        <AccountCol profile={profile} />
-        <LinksCol slug={wfm?.slug ?? null} />
-      </div>
-
-      {/* tab bar */}
-      <div className="acc-tabs">
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={clsx("acc-tab", tab === id && "on")}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {scan.isError ? (
-        <div className="meta" style={{ padding: "0 0 8px", color: "var(--neg)" }}>
-          {(scan.error as Error)?.message ?? "Scan failed."}
+        <div className="acc-err neg">
+          {(scan.error as Error)?.message ?? "The scan didn't work. Try again."}
+        </div>
+      ) : null}
+
+      {p ? (
+        <div className="statband">
+          <StatBox k="Platinum" v={fmt(p.platinum)} unit="p" />
+          <StatBox k="Credits" v={fmt(p.credits)} />
+          <StatBox k="Endo" v={fmt(p.endo)} />
+          <StatBox k="Regal Aya" v={fmt(p.regal_aya)} />
+          <StatBox k="Trades left today" v={p.trades_remaining} />
         </div>
       ) : null}
 
       {tab === "overview" ? (
-        <Overview onOpen={onOpen} onNavigate={onNavigate} />
-      ) : !hasData ? (
-        <EmptyScan onNavigate={onNavigate} />
+        <Overview tabs={tabs} onOpen={onOpen} onNavigate={onNavigate} />
+      ) : !p ? (
+        <>
+          <div className="tools">{tabs}</div>
+          <div className="empty">
+            Nothing here before the first scan. Start Warframe, then press <b>Scan account</b>.
+            {status?.consented ? null : (
+              <p>
+                <button type="button" className="btn" onClick={() => onNavigate("settings")}>
+                  Allow the game scan in Settings
+                </button>
+              </p>
+            )}
+          </div>
+        </>
       ) : tab === "resources" ? (
-        <ResourcesTab onOpen={onOpen} />
+        <ResourcesTab tabs={tabs} onOpen={onOpen} />
       ) : tab === "armory" ? (
-        <ArmoryTab onOpen={onOpen} />
+        <ArmoryTab tabs={tabs} onOpen={onOpen} />
       ) : tab === "codex" ? (
-        <CodexTab />
+        <CodexTab tabs={tabs} />
       ) : (
-        <StatsTab profile={profile as AccountProfile} />
+        <StatsTab tabs={tabs} profile={p} />
       )}
     </>
   );
 }
 
-function EmptyScan({ onNavigate }: { onNavigate: NavFn }) {
-  return (
-    <div className="empty">
-      No account scan yet. Open Warframe and use <b>⟳ Scan account</b> above (enable the game
-      inventory scan first in{" "}
-      <button type="button" className="lnk" onClick={() => onNavigate("settings")}>
-        Settings
-      </button>
-      ).
-    </div>
-  );
+/** "Mastery rank 23, joined 2025 (505 days ago)" */
+function about(p: AccountProfile): string {
+  const mr = p.mastery_rank;
+  const rank = mr > 30 ? `Legendary rank ${mr - 30}` : `Mastery rank ${mr}`;
+  if (!p.created) return rank;
+  const joined = new Date(p.created);
+  const days = Math.max(0, Math.floor((Date.now() - joined.getTime()) / 86_400_000));
+  return `${rank}, joined ${joined.getFullYear()} (${fmt(days)} days ago)`;
 }
 
-// --------------------------------------------------------------------------- header bits
-
-/** The hexagon-sigil emblem placeholder (ported from the handoff prototype). */
-function Emblem({ size = 64 }: { size?: number }) {
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        flex: "none",
-        border: "1px solid var(--line-2)",
-        background: "#16131c",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "repeating-linear-gradient(45deg, rgba(124,116,160,.20) 0 6px, transparent 6px 12px)",
-        }}
-      />
-      <svg
-        viewBox="0 0 48 48"
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          padding: size * 0.16,
-          boxSizing: "border-box",
-        }}
-      >
-        <polygon
-          points="24,4 42,14 42,34 24,44 6,34 6,14"
-          fill="none"
-          stroke="var(--soft)"
-          strokeWidth="1.4"
-        />
-        <polygon
-          points="24,14 33,19 33,29 24,34 15,29 15,19"
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth="1.1"
-        />
-        <circle cx="24" cy="24" r="2.6" fill="var(--accent)" />
-      </svg>
-    </div>
-  );
-}
-
-/** A small 1.7-stroke icon; `color` defaults to --faint (info-row tint). */
-function Stroke({
-  d,
-  size = 14,
-  color = "var(--faint)",
-}: { d: string; size?: number; color?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke={color}
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={d} />
-    </svg>
-  );
-}
-
-function InfoRow({ d, children }: { d: string; children: React.ReactNode }) {
-  return (
-    <div className="acc-info">
-      <Stroke d={d} />
-      <span>{children}</span>
-    </div>
-  );
-}
-
-const ICON = {
-  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c0-4 4-6 8-6s8 2 8 6",
-  phone: "M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
-  flag: "M5 4h14v16l-7-3-7 3z",
-  trade: "M3 7h13l-3-3M21 17H8l3 3",
-  coin: "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M12 7v10M9 9h4.5a1.5 1.5 0 0 1 0 3H9",
-  card: "M3 6h18v12H3zM3 10h18",
-  gem: "M12 3l9 5-9 5-9-5z M3 13l9 5 9-5",
-  box: "M4 19V5l8 4 8-4v14l-8 4z",
-  link: "M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
-  ducat: "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 9l6 6M15 9l-6 6",
-  bag: "M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7",
-};
-
-function AboutCol({ profile, ign }: { profile?: AccountProfile; ign: string }) {
-  const p = profile;
-  const mr = p?.mastery_rank ?? 0;
-  const leg = mr > 30 ? ` · Legendary ${mr - 30}` : "";
-  const joinYear = p?.created ? new Date(p.created).getFullYear() : null;
-  const joinDays = p?.created
-    ? Math.max(0, Math.floor((Date.now() - new Date(p.created).getTime()) / 86_400_000))
-    : null;
-  return (
-    <div>
-      <div className="acc-secH">About</div>
-      <InfoRow d={ICON.user}>{p?.has_data ? `MR ${mr}${leg}` : "—"}</InfoRow>
-      <InfoRow d={ICON.phone}>In-game: {ign}</InfoRow>
-      <InfoRow d={ICON.flag}>
-        {joinYear ? `Joined ${joinYear} · ${fmt(joinDays)} days` : "Join date unknown"}
-      </InfoRow>
-      <InfoRow d={ICON.trade}>
-        {p?.has_data ? `${p.trades_remaining} trades left today` : "—"}
-      </InfoRow>
-    </div>
-  );
-}
-
-function AccountCol({ profile }: { profile?: AccountProfile }) {
-  const p = profile;
-  return (
-    <div>
-      <div className="acc-secH">Account</div>
-      <InfoRow d={ICON.coin}>
-        <span style={{ color: "var(--plat)" }}>{p?.has_data ? fmt(p.platinum) : "—"}p</span>{" "}
-        platinum
-      </InfoRow>
-      <InfoRow d={ICON.card}>{p?.has_data ? fmt(p.credits) : "—"} credits</InfoRow>
-      <InfoRow d={ICON.gem}>{p?.has_data ? fmt(p.endo) : "—"} endo</InfoRow>
-      <InfoRow d={ICON.box}>{p?.has_data ? fmt(p.regal_aya) : "—"} regal aya</InfoRow>
-    </div>
-  );
-}
-
-function LinksCol({ slug }: { slug: string | null }) {
-  return (
-    <div>
-      <div className="acc-secH">Links</div>
-      {slug ? (
-        <button
-          type="button"
-          className="acc-info lnk"
-          onClick={() => openExternal(`https://warframe.market/profile/${slug}`)}
-        >
-          <Stroke d={ICON.link} />
-          <span>warframe.market profile ↗</span>
-        </button>
-      ) : (
-        <InfoRow d={ICON.link}>Connect an account in Settings</InfoRow>
-      )}
-    </div>
-  );
+/** Every tab puts its own filters behind the tab names, in the same row. */
+interface TabProps {
+  tabs: React.ReactNode;
 }
 
 // --------------------------------------------------------------------------- Overview
 
-const SPANS = ["D", "W", "M"] as const;
-type Span = (typeof SPANS)[number];
-const SPAN_CAP: Record<Span, string> = { D: "today", W: "last 7 days", M: "last 30 days" };
+const SPANS = [
+  [1, "Today"],
+  [7, "7 days"],
+  [30, "30 days"],
+] as const;
 
-function StatCard({
-  label,
-  d,
-  color,
-  vals,
-}: {
-  label: string;
-  d: string;
-  color: string;
-  vals: Record<Span, { v: string; u?: string }>;
-}) {
-  const [span, setSpan] = useState<Span>("W");
-  const { v, u } = vals[span];
-  return (
-    <div className="acc-card">
-      <div className="acc-card-h">
-        <Stroke d={d} size={15} color={color === "var(--ink)" ? "var(--soft)" : color} />
-        <span className="lbl">{label}</span>
-        <span className="dwm">
-          {SPANS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={clsx(span === s && "on")}
-              onClick={() => setSpan(s)}
-            >
-              {s}
-            </button>
-          ))}
-        </span>
-      </div>
-      <div className="acc-val" style={{ color }}>
-        {v}
-        {u ? <span className="u">{u}</span> : null}
-      </div>
-      <div className="acc-cap">{SPAN_CAP[span]}</div>
-    </div>
-  );
-}
-
-function Overview({ onOpen, onNavigate }: { onOpen: OpenFn; onNavigate: NavFn }) {
+function Overview({ tabs, onOpen, onNavigate }: TabProps & { onOpen: OpenFn; onNavigate: NavFn }) {
   const { data: sales = [], isLoading, isError } = useSales();
+  const [days, setDays] = usePersistedJSON<number>("account.span", 7);
   const search = usePageSearch();
   const { test } = useMemo(() => compileQuery(search, soldSchema), [search]);
   const filtered = useMemo(() => sales.filter(test), [sales, test]);
-  const [sel, setSel] = useState<Record<number, boolean>>({});
 
   const { sort, cycle, apply } = useColumnSort<SaleRow, "id" | "unit" | "when">(
     "account.trades.sort",
@@ -407,167 +208,102 @@ function Overview({ onOpen, onNavigate }: { onOpen: OpenFn; onNavigate: NavFn })
   );
   const sorted = useMemo(() => apply(filtered), [filtered, apply]);
 
-  // D/W/M aggregates over the same ledger (client-side buckets by sold_at).
-  const buckets = useMemo(() => {
-    const now = Date.now();
-    const startToday = new Date();
-    startToday.setHours(0, 0, 0, 0);
-    const acc: Record<Span, { plat: number; qty: number }> = {
-      D: { plat: 0, qty: 0 },
-      W: { plat: 0, qty: 0 },
-      M: { plat: 0, qty: 0 },
-    };
+  // Earned / sold over the chosen span: today since midnight, else the last N days.
+  const { plat, qty } = useMemo(() => {
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const from = days === 1 ? midnight.getTime() : Date.now() - days * 86_400_000;
+    const sum = { plat: 0, qty: 0 };
     for (const s of sales) {
-      const t = new Date(s.sold_at).getTime();
-      const plat = (s.plat_per_unit ?? 0) * s.qty;
-      if (t >= startToday.getTime()) {
-        acc.D.plat += plat;
-        acc.D.qty += s.qty;
-      }
-      if (now - t <= 7 * 86_400_000) {
-        acc.W.plat += plat;
-        acc.W.qty += s.qty;
-      }
-      if (now - t <= 30 * 86_400_000) {
-        acc.M.plat += plat;
-        acc.M.qty += s.qty;
-      }
+      if (new Date(s.sold_at).getTime() < from) continue;
+      sum.plat += (s.plat_per_unit ?? 0) * s.qty;
+      sum.qty += s.qty;
     }
-    return acc;
-  }, [sales]);
-
-  const platVals = mapSpans((s) => ({ v: fmt(buckets[s].plat), u: "p" }));
-  const soldVals = mapSpans((s) => ({ v: fmt(buckets[s].qty) }));
-  const avgVals = mapSpans((s) => ({
-    v: buckets[s].qty > 0 ? fmt(buckets[s].plat / buckets[s].qty) : "—",
-    u: "p",
-  }));
+    return sum;
+  }, [sales, days]);
 
   return (
-    <div>
-      <div className="acc-cards">
-        <StatCard label="Platinum earned" d={ICON.coin} color="var(--plat)" vals={platVals} />
-        <StatCard label="Items sold" d={ICON.bag} color="var(--ink)" vals={soldVals} />
-        <StatCard label="Avg sale" d={ICON.ducat} color="var(--ducat)" vals={avgVals} />
-      </div>
-
-      <div className="tools" style={{ marginBottom: 0 }}>
-        <span style={{ flex: 1 }} />
-        <button type="button" className="btn pri sm" onClick={() => onNavigate("listings")}>
-          ＋ New listing
+    <>
+      <div className="tools">
+        {tabs}
+        <span className="sp" />
+        {SPANS.map(([d, label]) => (
+          <Chip key={d} active={days === d} onClick={() => setDays(d)}>
+            {label}
+          </Chip>
+        ))}
+        <span className="mkt-sep" />
+        <button type="button" className="btn text sm" onClick={() => onNavigate("listings")}>
+          New listing
         </button>
       </div>
-
-      <div className="tpanel" style={{ borderTop: "none" }}>
-        <table className="dtable">
-          <thead>
-            <tr>
-              <th style={{ width: 30 }} />
-              <SortTh label="#&nbsp;Trade" col="id" sort={sort} onSort={cycle} />
-              <th>Item</th>
-              <th>Type</th>
-              <SortTh label="Price" col="unit" sort={sort} onSort={cycle} right />
-              <th className="r">vs median</th>
-              <SortTh label="When" col="when" sort={sort} onSort={cycle} right />
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.length === 0 ? (
-              <TableStatus
-                span={7}
-                loading={isLoading}
-                error={isError}
-                emptyText={
-                  sales.length === 0
-                    ? "No sales recorded yet. Sell from an item's drawer to log a trade."
-                    : "Nothing matches the filter."
-                }
-              />
-            ) : (
-              sorted.map((t) => {
-                const total = (t.plat_per_unit ?? 0) * t.qty;
-                const vs =
-                  t.market_median_at_sale_time != null
-                    ? (t.plat_per_unit ?? 0) - t.market_median_at_sale_time
-                    : null;
-                return (
-                  <tr
-                    key={t.id}
-                    className={clsx("rowlink", sel[t.id] && "sel")}
-                    {...rowAction(() => onOpen(t.slug))}
-                  >
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={!!sel[t.id]}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={() => setSel((s) => ({ ...s, [t.id]: !s[t.id] }))}
-                      />
-                    </td>
-                    <td className="num" style={{ color: "var(--soft)" }}>
-                      #{t.id}
-                    </td>
-                    <td>
-                      <ItemName
-                        name={t.display_name}
-                        thumb={t.thumbnail_url}
-                        sub={t.qty > 1 ? `${t.qty}×` : undefined}
-                      />
-                    </td>
-                    <td>
-                      <Pill
-                        label={CATEGORY_LABELS[t.category] ?? t.category}
-                        dot
-                        color="var(--soft)"
-                      />
-                    </td>
-                    <td className="r num" style={{ color: "var(--pos)" }}>
-                      +{fmt(total)}p
-                    </td>
-                    <td className="r num">
-                      {vs == null ? (
-                        <span className="muted">—</span>
-                      ) : (
-                        <span style={{ color: vs >= 0 ? "var(--pos)" : "var(--neg)" }}>
-                          {vs >= 0 ? "+" : "−"}
-                          {fmt(Math.abs(vs))}p
-                        </span>
-                      )}
-                    </td>
-                    <td className="r when">{relativeDay(t.sold_at)}</td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+      <div className="statband">
+        <StatBox k="Platinum earned" v={fmt(plat)} unit="p" />
+        <StatBox k="Items sold" v={fmt(qty)} />
+        <StatBox k="Average sale" v={qty > 0 ? fmt(plat / qty) : "—"} unit={qty > 0 ? "p" : ""} />
       </div>
-    </div>
-  );
-}
-
-function mapSpans(
-  f: (s: Span) => { v: string; u?: string },
-): Record<Span, { v: string; u?: string }> {
-  return { D: f("D"), W: f("W"), M: f("M") };
-}
-
-/** Colored marker pill — square swatch (value tier) or round dot (status). */
-function Pill({ label, color, dot }: { label: string; color: string; dot?: boolean }) {
-  return (
-    <span className="acc-pill">
-      <span className={dot ? "dot" : "sw"} style={{ background: color }} />
-      <span>{label}</span>
-    </span>
+      <table className="dtable">
+        <thead>
+          <tr>
+            <SortTh label="Trade" col="id" sort={sort} onSort={cycle} />
+            <th>Item</th>
+            <th>Type</th>
+            <SortTh label="Price" col="unit" sort={sort} onSort={cycle} right />
+            <th className="r" title="Against the market price on the day of the sale">
+              Over market
+            </th>
+            <SortTh label="Sold" col="when" sort={sort} onSort={cycle} right />
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.length === 0 ? (
+            <TableStatus
+              span={6}
+              loading={isLoading}
+              error={isError}
+              emptyText={
+                sales.length === 0
+                  ? "No sales yet. Open an item and press Sell to record one."
+                  : "Nothing matches your search."
+              }
+            />
+          ) : (
+            sorted.map((t) => {
+              const vs =
+                t.market_median_at_sale_time != null
+                  ? (t.plat_per_unit ?? 0) - t.market_median_at_sale_time
+                  : null;
+              return (
+                <tr key={t.id} {...rowAction(() => onOpen(t.slug))}>
+                  <td className="muted num">{t.id}</td>
+                  <td>
+                    <ItemName
+                      name={t.display_name}
+                      thumb={t.thumbnail_url}
+                      sub={t.qty > 1 ? `${t.qty} sold` : undefined}
+                    />
+                  </td>
+                  <td className="muted">{CATEGORY_LABELS[t.category] ?? t.category}</td>
+                  <td className="r num">{fmt((t.plat_per_unit ?? 0) * t.qty)}p</td>
+                  <td className={clsx("r num", !vs ? "muted" : vs > 0 ? "pos" : "neg")}>
+                    {vs == null ? "—" : `${vs > 0 ? "+" : ""}${fmt(vs)}p`}
+                  </td>
+                  <td className="r when">{relativeDay(t.sold_at)}</td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </>
   );
 }
 
 // --------------------------------------------------------------------------- Resources
 
-function ResourcesTab({ onOpen }: { onOpen: OpenFn }) {
+function ResourcesTab({ tabs, onOpen }: TabProps & { onOpen: OpenFn }) {
   const { data: rows = [], isLoading, isError } = useAccountResources();
   const [pinned, setPinned] = usePersistedJSON<string[]>("account.resources.pinned", []);
-  const [over, setOver] = useState(false);
   const search = usePageSearch();
   const { test } = useMemo(() => compileQuery(search, resourcesSchema), [search]);
   const filtered = useMemo(() => rows.filter(test), [rows, test]);
@@ -582,59 +318,27 @@ function ResourcesTab({ onOpen }: { onOpen: OpenFn }) {
   const sorted = useMemo(() => apply(filtered), [filtered, apply]);
 
   const byKey = useMemo(() => new Map(rows.map((r) => [r.unique_name, r])), [rows]);
-  const pin = (key: string) => setPinned((p) => (p.includes(key) ? p : [...p, key]));
-  const unpin = (key: string) => setPinned((p) => p.filter((k) => k !== key));
+  const kept = pinned.flatMap((key) => byKey.get(key) ?? []);
+  const toggle = (key: string) =>
+    setPinned((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
 
   return (
-    <div>
-      <div className="acc-secH">
-        Tracked resources <span className="muted num">· drag a row up here</span>
-      </div>
-      <div
-        className={clsx("acc-tray", over && "over")}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          const key = e.dataTransfer.getData("text/plain");
-          if (key) pin(key);
-        }}
-      >
-        {pinned.length === 0 ? (
-          <div className="ph">Drag a resource here (or click its ⠿) to feature it.</div>
-        ) : (
-          pinned.map((key) => {
-            const r = byKey.get(key);
-            if (!r) return null;
-            return (
-              <div key={key} className="acc-rescard">
-                <button type="button" className="x" title="Remove" onClick={() => unpin(key)}>
-                  <Icon name="close" />
-                </button>
-                <Glyph thumb={r.icon_url} />
-                <div className="nm">{r.display_name}</div>
-                <div className="qty num">{fmtK(r.count)}</div>
-                <div className="sub">{r.kind}</div>
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      <div className="acc-secH">
-        All resources <span className="muted num">{rows.length}</span>
-      </div>
+    <>
+      <div className="tools">{tabs}</div>
+      {kept.length > 0 ? (
+        <div className="acc-kept">
+          {kept.map((r) => (
+            <StatBox key={r.unique_name} k={r.display_name} v={fmtK(r.count)} />
+          ))}
+        </div>
+      ) : null}
       <table className="dtable">
         <thead>
           <tr>
-            <th style={{ width: 22 }} />
             <SortTh label="Resource" col="name" sort={sort} onSort={cycle} />
             <th>Kind</th>
-            <SortTh label="Count" col="count" sort={sort} onSort={cycle} right />
+            <SortTh label="Owned" col="count" sort={sort} onSort={cycle} right />
+            <th style={{ width: 56 }} />
           </tr>
         </thead>
         <tbody>
@@ -643,51 +347,48 @@ function ResourcesTab({ onOpen }: { onOpen: OpenFn }) {
               span={4}
               loading={isLoading}
               error={isError}
-              emptyText={
-                rows.length === 0
-                  ? "No scan yet — use ⟳ Scan account above."
-                  : "Nothing matches the filter."
-              }
+              emptyText="Nothing matches your search."
             />
           ) : (
-            sorted.map((r) => (
-              <tr
-                key={r.unique_name}
-                className={clsx(r.slug && "rowlink")}
-                draggable
-                onDragStart={(e) => e.dataTransfer.setData("text/plain", r.unique_name)}
-                {...(r.slug ? rowAction(() => onOpen(r.slug as string)) : {})}
-              >
-                <td>
-                  <button
-                    type="button"
-                    className="acc-grip"
-                    title="Feature this resource"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      pin(r.unique_name);
-                    }}
-                  >
-                    ⠿
-                  </button>
-                </td>
-                <td>
-                  <ItemName name={r.display_name} thumb={r.icon_url} />
-                </td>
-                <td className="muted">{r.kind}</td>
-                <td className="r num">{fmt(r.count)}</td>
-              </tr>
-            ))
+            sorted.map((r) => {
+              const on = pinned.includes(r.unique_name);
+              return (
+                <tr
+                  key={r.unique_name}
+                  {...(r.slug ? rowAction(() => onOpen(r.slug as string)) : {})}
+                >
+                  <td>
+                    <ItemName name={r.display_name} thumb={r.icon_url} />
+                  </td>
+                  <td className="muted cap">{r.kind}</td>
+                  <td className="r num">{fmt(r.count)}</td>
+                  <td className="r">
+                    <button
+                      type="button"
+                      className={clsx("rm", on && "on")}
+                      title={on ? "Stop keeping it at the top" : "Keep at the top"}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggle(r.unique_name);
+                      }}
+                    >
+                      <Icon name="bookmark" />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
 
 // --------------------------------------------------------------------------- Armory
 
-function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
+function ArmoryTab({ tabs, onOpen }: TabProps & { onOpen: OpenFn }) {
   const { data: rows = [], isLoading, isError } = useAccountArsenal();
   const [cat, setCat] = usePersistedJSON<string>("account.arsenal.cat", "all");
   const search = usePageSearch();
@@ -705,26 +406,19 @@ function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
     { key: "name", dir: "asc" },
   );
   const sorted = useMemo(() => apply(filtered), [filtered, apply]);
-
-  const counts = useMemo(() => {
-    const m: Record<string, number> = {};
-    for (const r of rows) m[r.category] = (m[r.category] ?? 0) + 1;
-    return m;
+  const cats = useMemo(() => {
+    const has = new Set(rows.map((r) => r.category));
+    return ARSENAL_CATS.filter((c) => has.has(c)).map((c) => [c, CAT_LABEL[c]] as const);
   }, [rows]);
 
   return (
     <>
       <div className="tools">
-        <Chip active={cat === "all"} onClick={() => setCat("all")} count={rows.length}>
-          All
-        </Chip>
-        {ARSENAL_CATS.map((c) =>
-          counts[c] ? (
-            <Chip key={c} active={cat === c} onClick={() => setCat(c)} count={counts[c]}>
-              {CAT_LABEL[c]}
-            </Chip>
-          ) : null,
-        )}
+        {tabs}
+        <span className="mkt-sep" />
+        <Dropdown value={cat} options={[["all", "All gear"], ...cats]} onChange={setCat} />
+        <span className="sp" />
+        <span className="muted">{fmt(sorted.length)} items</span>
       </div>
       <table className="dtable">
         <thead>
@@ -741,17 +435,12 @@ function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
               span={4}
               loading={isLoading}
               error={isError}
-              emptyText={
-                rows.length === 0
-                  ? "No scan yet — use ⟳ Scan account above."
-                  : "Nothing matches the filter."
-              }
+              emptyText="Nothing matches your search."
             />
           ) : (
             sorted.map((r) => (
               <tr
                 key={`${r.category}:${r.unique_name}`}
-                className={clsx(r.slug && "rowlink")}
                 {...(r.slug ? rowAction(() => onOpen(r.slug as string)) : {})}
               >
                 <td>
@@ -760,15 +449,9 @@ function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
                 <td className="muted">{CAT_LABEL[r.category] ?? r.category}</td>
                 <td className="r num">
                   {r.rank}
-                  <span className="muted">/{r.max_rank}</span>
+                  <span className="muted"> of {r.max_rank}</span>
                 </td>
-                <td>
-                  {r.mastered ? (
-                    <span className="pos">Mastered</span>
-                  ) : (
-                    <span className="muted">—</span>
-                  )}
-                </td>
+                <td className={r.mastered ? "pos" : "muted"}>{r.mastered ? "Mastered" : "—"}</td>
               </tr>
             ))
           )}
@@ -778,198 +461,122 @@ function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
   );
 }
 
-// --------------------------------------------------------------------------- Codex
+// --------------------------------------------------------------------------- Codex + Stats
 
-function CodexTab() {
-  const { data: codex, isLoading, isError } = useAccountCodex();
-  if (isLoading) return <BlockStatus />;
-  if (isError) return <BlockStatus error />;
-  if (!codex) return <BlockStatus text="No codex data yet — run a game scan from Settings." />;
-  const collPct = codex.total_items > 0 ? (codex.total_owned / codex.total_items) * 100 : 0;
-
+/** A share of something as a thin line. */
+function Bar({ pct }: { pct: number }) {
   return (
-    <div>
-      <div className="acc-codex-h">
-        <div>
-          <span className="acc-bignum">{Math.round(collPct)}%</span>
-          <span className="muted" style={{ marginLeft: 10 }}>
-            complete · {fmt(codex.total_owned)} / {fmt(codex.total_items)} entries ·{" "}
-            {fmt(codex.total_mastered)} mastered
-          </span>
-        </div>
-      </div>
-
-      {codex.categories.map((c) => {
-        const pct = c.total > 0 ? (c.owned / c.total) * 100 : 0;
-        return (
-          <div key={c.category} className="acc-codex-row">
-            <span className="lbl">{CAT_LABEL[c.category] ?? c.category}</span>
-            <span className="track">
-              <i
-                className="fill"
-                style={{
-                  width: `${pct}%`,
-                  background: pct >= 70 ? "var(--pos)" : "var(--soft)",
-                }}
-              />
-            </span>
-            <span className="val num">{Math.round(pct)}%</span>
-          </div>
-        );
-      })}
-
-      {codex.lore_scans.length ? (
-        <div className="tpanel" style={{ marginTop: 16 }}>
-          <div className="tpanel-h">Cephalon Fragment / lore scans</div>
-          <div className="kv kv--wide" style={{ padding: "8px 12px" }}>
-            {codex.lore_scans.map((l) => (
-              <div key={l.display_name} className="kv-row">
-                <span className="kv-k">{l.display_name}</span>
-                <b className="kv-v num">{l.scans}</b>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </div>
+    <span className="acc-bar">
+      <i style={{ width: `${Math.min(100, pct)}%` }} />
+    </span>
   );
 }
 
-// --------------------------------------------------------------------------- Stats
-
-function BarRow({
-  name,
-  fillPct,
-  right,
-  mono,
-  thumb,
-}: {
-  name: string;
-  fillPct: number;
-  right: string;
-  mono?: string;
-  thumb?: string | null;
-}) {
+/** Name and number pairs, several to a row. */
+function Pairs({ title, rows }: { title: string; rows: [string, number][] }) {
+  if (rows.length === 0) return null;
   return (
-    <div className={clsx("acc-barrow", mono && "mono")}>
-      {mono ? <Glyph thumb={thumb} /> : null}
-      <div>
-        <div className="nm">{name}</div>
-        <div className="track">
-          <i className="fill" style={{ width: `${Math.min(100, fillPct)}%` }} />
-        </div>
+    <div className="tpanel">
+      <div className="tpanel-h">
+        <h3>{title}</h3>
       </div>
-      <span className="rt">{right}</span>
-    </div>
-  );
-}
-
-function StatsTab({ profile }: { profile: AccountProfile }) {
-  const { data: codex } = useAccountCodex();
-  const p = profile;
-  const starPct = p.nodes_total > 0 ? (p.nodes_completed / p.nodes_total) * 100 : 0;
-  const career: [string, string, string][] = [
-    ["Missions cleared", fmt(p.total_missions), ""],
-    ["Star chart", String(Math.round(starPct)), "%"],
-    ["Mastery rank", String(p.mastery_rank), ""],
-    ["Total mastery", fmtK(p.total_mastery_points), ""],
-  ];
-  const maxStanding = Math.max(1, ...p.syndicates.map((s) => Math.abs(s.standing)));
-  const secondary: [string, string, string][] = [
-    ["Trades left", String(p.trades_remaining), ""],
-    ["Gifts left", String(p.gifts_remaining), ""],
-    ["Login milestones", String(p.login_streak), ""],
-    ["Daily focus", fmtK(p.daily_focus), ""],
-  ];
-
-  return (
-    <div>
-      <div className="acc-career">
-        {career.map(([k, v, u]) => (
-          <div key={k} className="acc-career-cell">
-            <div className="v">
-              {v}
-              {u ? <span className="u">{u}</span> : null}
-            </div>
-            <div className="k">{k}</div>
+      <dl className="acc-pairs">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className="num">{fmt(v)}</dd>
           </div>
         ))}
+      </dl>
+    </div>
+  );
+}
+
+const share = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
+
+function CodexTab({ tabs }: TabProps) {
+  const { data: codex, isLoading, isError } = useAccountCodex();
+  if (isLoading || isError || !codex)
+    return (
+      <>
+        <div className="tools">{tabs}</div>
+        <BlockStatus error={isError} text={isLoading || isError ? undefined : "Nothing yet."} />
+      </>
+    );
+
+  return (
+    <>
+      <div className="tools">{tabs}</div>
+      <div className="statband">
+        <StatBox k="Complete" v={`${Math.round(share(codex.total_owned, codex.total_items))}%`} />
+        <StatBox k="Owned" v={fmt(codex.total_owned)} d={`of ${fmt(codex.total_items)}`} />
+        <StatBox k="Mastered" v={fmt(codex.total_mastered)} />
       </div>
+      <table className="dtable cols acc-share">
+        <tbody>
+          {codex.categories.map((c) => {
+            const pct = share(c.owned, c.total);
+            return (
+              <tr key={c.category}>
+                <td>{CAT_LABEL[c.category] ?? c.category}</td>
+                <td>
+                  <Bar pct={pct} />
+                </td>
+                <td className="r num muted">
+                  {c.owned} of {c.total}
+                </td>
+                <td className="r num">{Math.round(pct)}%</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <Pairs
+        title="Lore fragments scanned"
+        rows={codex.lore_scans.map((l) => [l.display_name, l.scans])}
+      />
+    </>
+  );
+}
 
-      <div className="acc-twocol">
-        <div className="tpanel">
-          <div className="tpanel-h">
-            <h3>Collection by category</h3>
-            <span className="meta">owned of masterable</span>
-          </div>
-          <div style={{ padding: "4px 12px 10px" }}>
-            {codex?.categories.length ? (
-              codex.categories.map((c) => {
-                const pct = c.total > 0 ? (c.owned / c.total) * 100 : 0;
-                return (
-                  <BarRow
-                    key={c.category}
-                    name={CAT_LABEL[c.category] ?? c.category}
-                    fillPct={pct}
-                    right={`${Math.round(pct)}%`}
-                  />
-                );
-              })
-            ) : (
-              <div className="muted">No codex data.</div>
-            )}
-          </div>
-        </div>
-
-        <div className="tpanel">
+function StatsTab({ tabs, profile: p }: TabProps & { profile: AccountProfile }) {
+  const most = Math.max(1, ...p.syndicates.map((s) => Math.abs(s.standing)));
+  const titled = p.syndicates.some((s) => s.title);
+  // The game also counts nodes that no longer exist, so this can pass 100.
+  const chart = Math.min(100, Math.round(share(p.nodes_completed, p.nodes_total)));
+  return (
+    <>
+      <div className="tools">{tabs}</div>
+      <div className="statband">
+        <StatBox k="Missions cleared" v={fmt(p.total_missions)} />
+        <StatBox k="Star chart" v={`${chart}%`} />
+        <StatBox k="Mastery points" v={fmtK(p.total_mastery_points)} />
+        <StatBox k="Login milestones" v={fmt(p.login_streak)} />
+        <StatBox k="Focus today" v={fmtK(p.daily_focus)} />
+        <StatBox k="Gifts left today" v={fmt(p.gifts_remaining)} />
+      </div>
+      <Pairs title="Intrinsics" rows={p.intrinsics.map((i) => [i.label, i.rank])} />
+      {p.syndicates.length ? (
+        <>
           <div className="tpanel-h">
             <h3>Syndicate standing</h3>
-            <span className="meta">current</span>
           </div>
-          <div style={{ padding: "4px 12px 10px" }}>
-            {p.syndicates.length ? (
-              p.syndicates.map((s) => (
-                <BarRow
-                  key={s.tag}
-                  name={`${s.label}${s.title ? ` · ${s.title}` : ""}`}
-                  fillPct={(Math.abs(s.standing) / maxStanding) * 100}
-                  right={fmtK(s.standing)}
-                />
-              ))
-            ) : (
-              <div className="muted">No syndicate standing scanned.</div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {p.intrinsics.length ? (
-        <div className="tpanel" style={{ marginBottom: 14 }}>
-          <div className="tpanel-h">
-            <h3>Intrinsics</h3>
-          </div>
-          <div className="kv kv--wide" style={{ padding: "8px 12px" }}>
-            {p.intrinsics.map((i) => (
-              <div key={i.skill_key} className="kv-row">
-                <span className="kv-k">{i.label}</span>
-                <b className="kv-v num">{i.rank}</b>
-              </div>
-            ))}
-          </div>
-        </div>
+          <table className="dtable cols acc-share">
+            <tbody>
+              {p.syndicates.map((s) => (
+                <tr key={s.tag}>
+                  <td>{s.label}</td>
+                  <td>
+                    <Bar pct={share(Math.abs(s.standing), most)} />
+                  </td>
+                  {titled ? <td className="r muted">{s.title}</td> : null}
+                  <td className="r num">{fmt(s.standing)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       ) : null}
-
-      <div className="statband" style={{ gridTemplateColumns: "repeat(4, 1fr)", margin: 0 }}>
-        {secondary.map(([k, v, u]) => (
-          <div className="statbox" key={k}>
-            <div className="k">{k}</div>
-            <div className="v num">
-              {v}
-              {u ? <span className="u">{u}</span> : null}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+    </>
   );
 }
