@@ -569,7 +569,7 @@ impl Market {
             None
         } else {
             let prior_avg = avg(&prior);
-            (prior_avg > 0.0).then(|| (recent_avg - prior_avg) / prior_avg * 100.0)
+            (prior_avg > 0.0).then_some((recent_avg - prior_avg) / prior_avg * 100.0)
         };
         let trend = match delta_7d {
             Some(d) if d > 5.0 => "up",

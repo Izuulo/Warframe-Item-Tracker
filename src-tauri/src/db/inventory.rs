@@ -218,7 +218,7 @@ pub fn portfolio_7d_change(c: &rusqlite::Connection) -> rusqlite::Result<Option<
         [],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    Ok((den > 0.0).then(|| num / den))
+    Ok((den > 0.0).then_some(num / den))
 }
 
 /// The plat value of one owned row: rank-aware value when present, else median × qty.

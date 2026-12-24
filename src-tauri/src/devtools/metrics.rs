@@ -233,7 +233,7 @@ pub fn snapshot(db: &Db) -> MetricsSnapshot {
     };
 
     let hb_last = m.hb_last_tick_ms.load(Relaxed);
-    let hb_age_s = (hb_last > 0).then(|| (now_ms() - hb_last) / 1000);
+    let hb_age_s = (hb_last > 0).then_some((now_ms() - hb_last) / 1000);
 
     let (priced, total) = pricing_coverage(db);
 
