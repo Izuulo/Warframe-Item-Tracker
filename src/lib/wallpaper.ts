@@ -9,7 +9,7 @@ import { type WallpaperColors, themeFrom } from "./wallpaperTheme";
 /** Tokens whose color means something. The theme keeps them, only adjusted to stay readable. */
 const MEANING = [
   "pos neg hot blue",
-  "t-exotic t-legend t-rare t-basic t-lith t-meso t-neo t-axi t-req t-omnia",
+  "t-exotic t-legend t-rare t-lith t-meso t-neo t-axi t-req t-omnia",
   "c-day c-night c-warm c-cold c-fass c-vome c-joy c-anger c-envy c-sorrow c-fear",
   "ducat plat aya regal essence cred standing",
   "g-s g-a g-b g-c g-d g-f",

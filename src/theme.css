@@ -1,9 +1,3 @@
-/* ============================================================
-   WFIT — Warframe Item Tracker. Desktop market + inventory app.
-   Dark, dense, functional. Tiles over tables; built to read fast.
-   Lifted verbatim from design_handoff_wfit_update1/WFIT Wireframe.html.
-   ============================================================ */
-
 /* ---------------- bundled UI fonts (opt-in via Settings → Appearance) ----
    Self-hosted woff2 in public/fonts (OFL-licensed). System default still
    wins unless the user picks one. */
@@ -135,7 +129,6 @@
   --t-exotic: #d6b748;
   --t-legend: #9a83e0;
   --t-rare: #5b90d8;
-  --t-basic: #71757f;
   --blue: #3d7df0; /* interactive: active tab pill, B-grade */
   /* relic-tier accents (Rotation) */
   --t-lith: #8a8f98;
@@ -164,7 +157,7 @@
   --essence: #b08fd6;
   --cred: #c0c7ce; /* Nightwave creds — silvery, matches the in-game coin */
   --standing: #85b892; /* syndicate standing — sage, quiet next to the sigil-red tags */
-  /* arbitration grade ramp — S gold, A green, B yellow, C blue, D orange, F red */
+  /* Each arbitration grade has its own color. */
   --g-s: #d6b748;
   --g-a: #5fc27e;
   --g-b: #d9cc4f;
@@ -174,7 +167,6 @@
   --system: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans",
     "Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "Yu Gothic", Meiryo, sans-serif;
   --sans: var(--system);
-  --mono: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
   --nav: 212px;
   --tile: 46px;
   --bar: 44px;
@@ -201,8 +193,8 @@ body[data-font="atkinson"] {
   --sans: "Atkinson Hyperlegible", var(--system);
 }
 
-/* Light theme — overrides the palette only; the square/dense/mono structure is
-   unchanged. --accent flips to a dark fill with light --accent-ink text. */
+/* Light theme: the same design with other colors. Text colors are dark enough for 4.5:1 on the
+   darkest panel. --accent flips to a dark fill with light --accent-ink text. */
 body.light {
   --bg: #f5f6f8;
   --bg-2: #eceef2;
@@ -224,7 +216,6 @@ body.light {
   --t-exotic: #80671e;
   --t-legend: #6f57c4;
   --t-rare: #3a69b6;
-  --t-basic: #656b73;
   --blue: #3267c5;
   --t-lith: #666a70;
   --t-meso: #4d6b90;
@@ -681,22 +672,17 @@ body.flat-deltas .neg {
   color: var(--soft);
 }
 
-/* top strip (replaces the market-sync chip) — Add items + the floating collapse
-   toggle; 42px tall so its border-bottom continues the topbar's line */
+/* The strip above the menu lines up with the top row. */
 .nav-top {
   flex: none;
   height: var(--bar);
 }
-/* docked beside the accent Add button it shares its fill; collapsed it slides
-   out and morphs to the grey panel style of the topbar's icon buttons.
-   top 6.5px = flex-centered height inside the 42px strip (1px border). */
 .icon-btn.nav-toggle {
   position: absolute;
   top: 8px;
   left: 10px;
   z-index: 30;
 }
-/* collapsed: indent the topbar so the title clears the floating toggle */
 .topbar {
   position: relative;
   flex: none;
@@ -708,11 +694,9 @@ body.flat-deltas .neg {
   z-index: 20;
   transition: padding var(--slide) var(--ease);
   border-bottom: 1px solid var(--line);
-}
-/* The price-age note is the first thing to go when a panel takes the room. */
-.topbar {
   container: bar / inline-size;
 }
+/* The price-age note is the first thing to go when a panel takes the room. */
 @container bar (max-width: 780px) {
   .top-note {
     display: none;
@@ -730,6 +714,7 @@ body.flat-deltas .neg {
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: none;
 }
 /* Messages line up before the buttons, whichever button they belong to. */
 .topbar > .top-note {
@@ -847,7 +832,6 @@ body.flat-deltas .neg {
   border-top: 0;
   padding: 16px 16px 0;
 }
-/*@m*/
 .dock-away {
   display: none;
 }
@@ -896,7 +880,6 @@ body.flat-deltas .neg {
 .shell.nav-collapsed .topbar {
   padding-left: 50px;
 }
-/* nav list starts right under the top strip (the "Screens" label is gone) */
 .nav-item {
   position: relative;
   flex: none;
@@ -1173,8 +1156,7 @@ body.flat-deltas .neg {
   color: var(--ink);
   background: var(--fill);
 }
-/* Toggled-on icon button (e.g. the saved-searches panel toggle while open) —
-   accent fill, same "whited-out" look as the Add items button. */
+/* An icon button that is switched on, such as the saved searches. */
 .icon-btn.on,
 .icon-btn.on:hover {
   background: var(--fill-on);
@@ -1184,9 +1166,6 @@ body.flat-deltas .neg {
   width: 16px;
   height: 16px;
 }
-
-/* highlighted sidebar add button — fills the nav-top strip, 28px tall to match
-   the icon-btn / floating toggle beside it */
 
 /* data table (watchlist / sold history) */
 .dtable {
@@ -1274,8 +1253,6 @@ body.flat-deltas .neg {
   color: var(--faint);
   line-height: 15px;
 }
-/* Arcane sell-vs-dissolve recommendation badges. */
-/* Stacks the sell + dissolve badges when an arcane stack splits between both. */
 .arc-rec {
   display: inline-flex;
   gap: 14px;
@@ -1315,11 +1292,7 @@ body.flat-deltas .neg {
   font-size: 12px;
   padding: 5px 10px;
 }
-
-/* sets / completion */
-/* Flash a set when arrived-at via a "To crack" backlink. */
-/* Same treatment for a Settings row arrived-at via a notification deep-link
-   (e.g. "update available" → About › Updates). */
+/* A Settings row opened from a notification blinks once. */
 .set-row.flash {
   animation: setrow-flash 1.6s ease-out;
 }
@@ -1333,9 +1306,7 @@ body.flat-deltas .neg {
   }
 }
 
-/* budget input */
-
-/* budget spend bar */
+/* How much of the budget is spent */
 .budget-bar {
   height: 3px;
   background: var(--line);
@@ -1352,26 +1323,10 @@ body.flat-deltas .neg {
   background: var(--neg);
 }
 
-/* row flagged as past the budget line */
+/* Items the budget does not reach */
 tr.over-budget td {
   background: color-mix(in srgb, var(--neg) 7%, transparent);
 }
-
-/* vendor empty-state note */
-
-/* rotation: world cycles + fissures */
-/* cycle card — 3px left color stripe (the cycle's state color via --cc inline),
-   lowercase state word large; the lowercase is a deliberate texture, don't "fix" it */
-/* tier chip — a 9px SQUARE (squares categorize, circles indicate live status) */
-
-/* per-tier fissure refresh strip — 2px top border carries the relic-tier color */
-/* cascade-up card gets the sanctioned green "good news" tint */
-
-/* rotation: sub-tabs — plain filter chips, same as every other screen */
-/* On the Relics screen the tab bar sits directly above a filter row; keep one
-   consistent gap between tabs → filters → table instead of stacked margins. */
-
-/* overview: 3 weighted column stacks so panel bottoms land near the same line */
 .rot-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1458,8 +1413,6 @@ tr.over-budget td {
 .fiss th:nth-child(4) {
   width: 130px;
 }
-/* The auto-fit base grids reflow on their own; only the fixed v2/vend variants
-   need an explicit stack on narrow windows. */
 @media (max-width: 760px) {
   .rot-grid.v2 {
     grid-template-columns: 1fr;
@@ -1474,9 +1427,7 @@ tr.over-budget td {
   color: var(--neg);
 }
 
-/* arbitration grade box — bordered mono letter in a fixed square; every
-   grade owns a color: S gold · A green · B yellow · C blue · D orange · F red.
-   Unrated ("—") stays faint. */
+/* Each arbitration grade has its own color. */
 .tierb {
   flex: none;
   font-weight: 700;
@@ -1502,30 +1453,6 @@ tr.over-budget td {
 }
 .cap {
   text-transform: capitalize;
-}
-
-/* arbitration panel: live mission + upcoming schedule rows */
-
-/* sortie / archon hunt rows */
-
-/* steel path weekly rotation — essence cost in the essence currency color */
-
-/* reset timers */
-
-/* listings / warframe.market connection */
-.segb {
-  font-size: 12px;
-  color: var(--soft);
-  background: var(--panel);
-  border: none;
-  border-left: 1px solid var(--line-2);
-  padding: 5px 12px;
-  cursor: pointer;
-}
-.segb[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
 }
 .conn-note {
   padding: 8px 16px;
@@ -1578,19 +1505,24 @@ tr.over-budget td {
   z-index: 80;
   background: rgba(0, 0, 0, 0.6);
   display: flex;
-  align-items: stretch;
   justify-content: center;
   padding: 28px;
+  animation: scrim-in .15s ease both;
+  align-items: center;
 }
 .modal {
   width: 100%;
-  max-width: 1200px;
   max-height: 100%;
-  background: var(--bg-2);
-  border: 1px solid var(--line-2);
   display: flex;
   flex-direction: column;
   min-height: 0;
+  animation: modal-in .15s ease both;
+  background: var(--panel);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  border: 0;
+  max-width: 1200px;
 }
 .modal-h {
   display: flex;
@@ -1993,13 +1925,6 @@ body.modal-open .content {
 }
 
 /* ---------------- bucket header (summary boxes) ---------------- */
-.buckets {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-  align-items: stretch;
-}
 .acct {
   flex: 1 1 320px;
   min-width: 280px;
@@ -2150,19 +2075,13 @@ input[type="checkbox"]:focus-visible {
   color: var(--faint);
 }
 
-/* status pill (game-scan diff) + inline code (consent phrase) */
+/* The phrase to type before a game scan. */
 code {
   font-family: inherit;
   font-size: 12px;
   color: var(--ink);
   user-select: text;
 }
-
-/* per-tile liquidity bar: realizable / market value (φ). Sits just above the
-   value bar; hidden when the item is liquid. */
-
-/* confidence: dot on tiles, tag in the drawer. A perceptual ramp (filled→hollow),
-   NOT the gain/loss palette; low is hollow so it reads without relying on color. */
 
 /* drawer rank breakdown (mods/arcanes) */
 .rankbox {
@@ -2203,7 +2122,6 @@ code {
   opacity: 0.7;
   margin-left: 4px;
 }
-/* stroked inline icon in a filter chip (e.g. the Vaulted lock) */
 
 /* ---------------- section ---------------- */
 .sec-h {
@@ -2323,8 +2241,6 @@ code {
   object-fit: cover;
   object-position: 50% 12%;
 }
-/* corner marks */
-/* Vault badge: top-center (TL=hot, TR=qty are taken), so it never collides. */
 .tile .qty {
   position: absolute;
   top: 1px;
@@ -2333,11 +2249,7 @@ code {
   font-size: 10px;
   text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 2px var(--panel);
 }
-/* "Listed on warframe.market" marker — bottom-left, clear of TL/TC/TR marks. */
-/* value bar */
-
-/* ===== Inventory display overhaul (Update 2) — additive + scoped to .inv-root ===== */
-/* Tile size — 3 steps (scoped so it can't leak to other screens). Default --tile:46px. */
+/* Tile sizes */
 .inv-root.dense {
   --tile: 42px;
 }
@@ -2350,8 +2262,6 @@ code {
   transform: scale(1.7);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
 }
-
-/* Label-density modes — quiet cheap tiles, reveal their number on hover. */
 
 /* View switcher / Category / Sort / View-options dropdown */
 .viewsel {
@@ -2473,7 +2383,6 @@ code {
   appearance: textfield;
   -moz-appearance: textfield;
 }
-/* view-options popover: group headers + a horizontal divider between sections */
 .viewmenu .vohead {
   padding: 7px 8px 3px;
   font-size: 12px;
@@ -2617,8 +2526,6 @@ code {
   font-size: 11px;
   font-weight: 600;
 }
-
-/* List view (reuses the shared .dtable) */
 .inv-tbl .tcell {
   display: inline-flex;
   align-items: center;
@@ -2637,14 +2544,8 @@ code {
 .inv-tbl tr.excluded td {
   opacity: 0.55;
 }
-/* Vault / LISTED markers in the chip view (the lock badge / tag icon handle the
-   grid; the list view uses the shared .itag family below). */
-/* The "SCAN" tag is hidden unless the user opts in (Settings → Appearance). */
 
-/* Shared HOT / VAULT / LISTED tags (components/ItemTags.tsx) — unscoped so they
-   render consistently on every item-bearing screen (search, listings, ducats,
-   arcanes, watchlist, buy list, inventory list, relics, drawers). The Inventory
-   grid/chip tile views keep their own bespoke markup above. */
+/* Tags beside an item's name: plain words, colored only when the color means something. */
 .itag {
   margin-left: 8px;
   color: var(--faint);
@@ -2658,13 +2559,9 @@ code {
 .itag-listed {
   color: var(--plat);
 }
-/* Vendors board: worth grabbing (unowned + valuable) / owned-stack size. */
 .itag-deal {
   color: var(--pos);
 }
-/* Syndicate rank gate on static vendor rows (R0–R5). Rendered as its own
-   flex cell in .vcell (not inside the truncating name) so it stays visible
-   in narrow columns. */
 /* Eleanor's Coda progenitor bonus (e.g. "+45% Heat") — warm/alien, like Regal Aya. */
 .itag-bonus {
   color: var(--regal);
@@ -2694,9 +2591,6 @@ code {
 .itag-unusual {
   color: var(--hot);
 }
-
-/* Uniform 30px toolbar height (scoped to .filters). */
-/* ===== end Inventory display overhaul ===== */
 
 .empty {
   padding: 16px;
@@ -2920,17 +2814,16 @@ code {
 }
 .set-h {
   max-width: 460px;
-  margin-top: 1px;
-  color: var(--faint);
-  font-size: 12px;
   line-height: 17px;
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 2px;
 }
 .set-h code {
   color: var(--soft);
   font: inherit;
   user-select: all;
 }
-/* Every field on this page: a plain filled box. */
 .settings :is(input[type="number"], input[type="text"], select) {
   height: 30px;
   padding: 0 10px;
@@ -2991,12 +2884,6 @@ code {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* hover-hint marker — the old .set-h sentence now lives in this ⓘ's title */
-.set-h {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 2px;
-}
 .set-c {
   display: flex;
   align-items: center;
@@ -3026,12 +2913,9 @@ code {
   color: var(--faint);
   font-size: 13px;
 }
-/* Cascade-overlay keybind capture button — wider than a normal chip + monospace
-   so the captured combo reads clearly; the armed state borrows the soft accent. */
 .kb-capture {
   min-width: 96px;
 }
-/* A full-width explanatory note inside a settings row (e.g. platform caveats). */
 .set-note {
   max-width: 560px;
   margin: 0;
@@ -3045,9 +2929,6 @@ code {
   color: var(--soft);
   font-weight: 600;
 }
-/* timezone picker — native select skinned to match the settings inputs.
-   The popup list is OS-rendered: color-scheme (set on body) makes it dark,
-   and the explicit option colors cover engines that ignore it. */
 .wipe-confirm {
   display: grid;
   gap: 10px;
@@ -3147,8 +3028,6 @@ code {
     transform: rotate(360deg);
   }
 }
-
-/* legend */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -3167,35 +3046,12 @@ code {
 .legend .t-exotic {
   color: var(--t-exotic);
 }
-
-/* ================= trends screen ================= */
-
-/* ===================== Dashboard (Home) — launch pad ===================== */
-/* ==================================================================
-   Dashboard — Rotation-idiom overview: .fwx hero variant, .rsetbar world
-   strip, "Do next" rows. Reuses .fwx/.rsetbar/.tpanel/.fgroup-h/.arb* CSS.
-   ================================================================== */
-
-/* portfolio hero: accent-tinted .fwx variant (clone of .fwx.hit geometry) */
-
-/* world strip: the Rotation reset-bar as one click target, five cells */
-
-/* "Do next" / movers rows — visual siblings of .arb-row/.nw-row */
-
-/* group headers double as "open the owning screen" buttons */
-
-/* tpanel-header nav link (movers / arbitration / market panels) */
 .tpanel-h .meta.pos {
   color: var(--pos);
 }
 .tpanel-h .meta.neg {
   color: var(--neg);
 }
-
-/* Market · 30d body */
-
-/* ---- market search panel body (inside its tpanel) ---- */
-/* hot-movers mini list — fills the panel under the search */
 
 .tpanel {
   border-bottom: 1px solid var(--line);
@@ -3253,10 +3109,6 @@ code {
   height: 100%;
   display: block;
 }
-
-/* market-read / holdings band */
-
-/* category heat */
 .heatrow {
   display: grid;
   grid-template-columns: 110px 1fr 60px;
@@ -3301,8 +3153,6 @@ code {
   font-weight: 600;
   text-align: right;
 }
-
-/* the tier-edged item chip — real icon when available, else 2-letter monogram */
 .gl {
   width: 26px;
   height: 26px;
@@ -3325,8 +3175,6 @@ code {
   font-size: 13px;
   color: var(--soft);
 }
-
-/* range-position bar (52-week-range style) */
 .rbar {
   display: flex;
   align-items: center;
@@ -3363,17 +3211,11 @@ code {
   text-align: right;
 }
 
-/* ==================================================================
-   Motion — micro-animations. Sparse + on-brand; everything here is
-   disabled by the prefers-reduced-motion guard at the bottom.
-   ================================================================== */
-
 /* --- refresh spin + global topbar progress bar --- */
 .icon-btn.spinning svg {
   animation: pn-spin .8s linear infinite;
   transform-origin: 50% 50%;
 }
-/* busy state for non-circular glyphs (topbar SyncNow) — spinning an arrow looks wrong */
 .icon-btn.pulsing svg {
   animation: sync-pulse 1s ease-in-out infinite;
 }
@@ -3382,8 +3224,6 @@ code {
     opacity: 0.3;
   }
 }
-
-/* --- topbar liveness badge (heartbeat freshness) --- */
 /* "Update game data" progress (Settings → Data & cache) — reuses prog-sweep below. */
 .upd-status {
   display: flex;
@@ -3437,19 +3277,6 @@ code {
 }
 
 /* --- overlay enter polish (drawer + modals mount on open) --- */
-.modal-scrim {
-  animation: scrim-in .15s ease both;
-  align-items: center;
-}
-.modal {
-  animation: modal-in .15s ease both;
-  background: var(--panel);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  border: 0;
-  max-width: 1200px;
-}
 /* The item picker keeps its height while you search. */
 .modal:has(.modal-cols) {
   height: 100%;
@@ -3472,8 +3299,6 @@ code {
     transform: none;
   }
 }
-
-/* --- collapsible chevron rotation (single ▸ glyph) --- */
 
 /* --- button / chip press feedback --- */
 .btn,
@@ -3499,8 +3324,6 @@ code {
     transition-duration: .001ms !important;
   }
 }
-
-/* per-category cheap-item floors (Settings → Portfolio valuation) */
 /* The category-floors row holds a tall stack of inputs; top-align so the label
    heads the stack instead of floating in its vertical centre. */
 .cat-mins {
@@ -3518,10 +3341,6 @@ code {
 .cat-mins input[type="number"] {
   height: 26px;
 }
-
-/* fissure group sub-headers (Rotation → Void Fissures: Normal / Steel Path / Void Storms) */
-/* The fissure groups are separate <table>s — fix the layout so Tier/Mission/
-   Location/Time-left line up across Normal / Steel Path / Void Storms. */
 
 /* Inventory list view: each category section is its own <table>, so pin the
    numeric columns (7d/Qty/Unit/Stack) or they drift out of line per section. */
@@ -3545,23 +3364,7 @@ code {
   text-overflow: ellipsis;
 }
 
-/* "Void Cascade · Steel Path" group tag in the Omnia summary card */
-
-/* ==================================================================
-   Rotation redesign (docs/ROTATION_PAGE_DESIGN.md) — hero + vendor table
-   ================================================================== */
-
-/* §7.12 hero (showpiece) — fissure-watch on Overview, Baro arrival on Vendors.
-   The "hit" state is one of the two sanctioned gradients: the green good-news glow. */
-
-/* §7.13 vendor stock table — CSS-grid rows sharing one column template.
-   Currency = color: ducats gold, Aya cyan, credits soft. */
-/* Clickable (resolved-to-catalog) vendor rows open the drawer. */
-/* A valuable item you don't own — tinted left edge to draw the eye. */
-
-/* "Wanted now" panel — a watchlist/missing-set item farmable from a live source. */
-
-/* Relics screen: inline qty stepper, tier chips, crack-now banner. */
+/* Relic tiers */
 .relic-tier {
   font-size: 13px;
   font-weight: 600;
@@ -3581,11 +3384,6 @@ code {
 .relic-tier.requiem {
   color: var(--neg);
 }
-/* "To crack" tab — why-crack signal badges. Square/mono, color-keyed by signal. */
-/* Informational VAULT tag on a crack row (never a listing reason). */
-
-/* "To crack" tab — expandable rows. Collapsed row stays one clean line; clicking
-   reveals the why-crack reasons + the relic's full drop table. */
 /* Inline backlink button (reward → Drawer, set → Sets page). Looks like a link. */
 .crk-link {
   background: none;
@@ -3611,28 +3409,11 @@ code {
   color: var(--plat);
   text-decoration: underline;
 }
-/* The relic's drop table (replaces the old text list). */
-
-/* overview "void traders" status rows — circle dot = live status */
-
-/* overview top row — hero left (2fr), cycle 2×2 grid + reset strip right (1fr) */
-/* the cycle 2×2 grid fills the whole right side of the top row */
 @media (max-width: 1180px) {
   .rot-top {
     grid-template-columns: 1fr;
   }
 }
-
-/* reset timers — a full-width row of four boxes of their own */
-/* a live Steel Path cascade carries the SP color (matches .badge.sp) */
-/* live Void Cascade box mirrors the Rotation hero's .fwx.hit tint; the border
-   color also wins over the strip's accent hover so the state stays readable */
-
-/* nightwave challenge rows */
-
-/* invasion rows — rewards bold, node · factions sub, attacker % right */
-
-/* arbitration "ones of note" — upcoming S/A rows with full info */
 
 /* ---------------- Market (Buy search) screen ---------------- */
 .mkt-head {
@@ -3680,7 +3461,6 @@ code {
   flex: none;
   min-width: 96px;
 }
-/* status dot (own copy — `.cdot` is scoped to the connection bar) */
 .deal {
   margin-left: 8px;
   color: var(--pos);
@@ -3692,10 +3472,6 @@ code {
 .seen.offline {
   color: var(--faint);
 }
-
-/* ---- Market screener (browse + rich search) ---- */
-/* The screener already spaces its children with the flex gap above, so the
-   shared .mkt-filters margin-bottom would double the gap under the filter row. */
 .mkt-sep {
   width: 1px;
   align-self: stretch;
@@ -3784,8 +3560,6 @@ code {
   font-size: 13px;
 }
 
-/* Add-stat trigger: one fixed footprint so both sections' buttons match. */
-
 /* Filterable popover: sticky search header over a scrolling list (the previous
    blur-to-close menu swallowed scroll gestures; this closes on outside-click). */
 .riven-addmenu {
@@ -3855,10 +3629,6 @@ code {
   font-size: 12px;
   color: var(--faint);
 }
-
-/* Results table: stack each rolled stat on its own line with breathing room
-   (previously a run-on string). Wanted stats brighten; negatives go red; the
-   per-stat grade % stays muted. */
 .riven-stats {
   display: flex;
   flex-direction: column;
@@ -3892,9 +3662,6 @@ code {
 .dtable td:has(.riven-stats) {
   vertical-align: middle;
 }
-/* Riven results read denser than other tables — bump the whole table up a notch
-   (grade, price, seller, MR, stats, button) for legibility. Scoped to this table
-   so other screens' .dtable sizing is untouched. */
 
 /* Value estimate readout + per-listing deal badge (Riven Search). */
 .riven-estimate {
@@ -3938,16 +3705,12 @@ code {
   font-weight: 600;
 }
 
-/* Polarity / Max rolls / Max MR / Save / Open weapon row — unify the text size
-   (the inputs fell back to the browser default, larger than the 11px labels and
-   buttons) and match every control's height so the row reads as one set. */
-
 .mkt-table .rowlink {
   cursor: pointer;
 }
 .mkt-table .rowlink:hover,
 .mkt-table .rowlink.hi {
-  background: var(--row-hover, var(--line));
+  background: var(--hover);
 }
 .mkt-table .rowlink.hi {
   outline: 1px solid var(--line-2);
@@ -3974,8 +3737,6 @@ code {
   background: none;
   color: var(--soft);
 }
-/* sale-notes marker (SoldHistory) — hover for the note text */
-/* per-row daily volume in the Trends signal rows */
 /* arcane rarity cell — tinted by tier, common is muted */
 .rarity {
   text-transform: capitalize;
@@ -4150,12 +3911,6 @@ textarea:focus-visible {
 .search input:focus-visible {
   outline: none;
 }
-
-/* ---- Account screen (Profile/Codex/Resources/Arsenal) ----
-   Key/value rows follow the .qr-row idiom: soft label left, mono value right,
-   dotted hairline between rows (never a heavy border on every row). */
-/* Wide variant (syndicates/intrinsics) — two+ columns, each cell its own row,
-   column-gap separating the pairs and a per-cell hairline for alignment. */
 .lnk {
   padding: 0;
   border: 0;
@@ -4168,19 +3923,6 @@ textarea:focus-visible {
   color: var(--ink);
   text-decoration: underline;
 }
-
-/* ---- Account redesign: Tenno trader profile (Koala direction) ----
-   Identity header + 3 info columns + underline tab bar over a 5-tab body.
-   All colors come from existing tokens, so body.light parity is automatic. */
-/* Overview — D/W/M stat cards */
-
-/* marker pill (trades type / value tier) */
-
-/* Resources — drag-to-feature tray */
-
-/* Codex — % header + per-category progress rows */
-
-/* Stats — career band + bar panels */
 /* ======================================================================
    Home widget grid (customizable dashboard) — react-grid-layout tiles.
    Uniform, glanceable, square/dense/mono; sizes snap to 1×1 … 2×2.
@@ -4449,7 +4191,7 @@ button.hw-nav:hover {
   color: var(--soft);
   margin-left: 1px;
 }
-/* Colored delta pill (semantic green/red). */
+/* Price change, green or red */
 .hw-sub {
   font-size: 12px;
   color: var(--faint);
@@ -4671,8 +4413,7 @@ button.hw-nav:hover {
 .hw .neg {
   color: var(--neg);
 }
-/* Arbitration widget headline: the tier letter wears its grade color (same
-   ramp as .tierb — S gold … F red; unrated stays the base ink). */
+/* The arbitration grade in its own color */
 .hw .g-s {
   color: var(--g-s);
 }
@@ -4691,9 +4432,6 @@ button.hw-nav:hover {
 .hw .g-f {
   color: var(--g-f);
 }
-
-/* Empty home call-to-action. */
-/* Temporary edit-mode diagnostic: shows measured grid width + tile cells. */
 
 .hw-blank {
   display: flex;
@@ -4846,10 +4584,6 @@ button.hw-nav:hover {
     }
   }
 }
-
-/* ============================================================================
-   Vendors screen — horizontal board of vendor columns (Baro · Varzia · Teshin)
-   ============================================================================ */
 /* ===== Vendors: a full-width spreadsheet grid ===== */
 /* Full-bleed: drop the content padding + its scroll so the grid reaches every
    window edge and owns its own scroll (no double scrollbar / clipped bottom). */
@@ -4857,38 +4591,6 @@ button.hw-nav:hover {
   padding: 0;
   overflow: hidden;
 }
-
-/* ---- Connected sheet chrome -------------------------------------------------
-   The spreadsheet screens read as ONE ruled surface: stat boxes and filter
-   rows are bands inside the same hairline frame as the table, and every rule
-   runs edge to edge instead of floating as inset islands.
-   Two variants share it: .rtable-wrap (Relics/Sets — full-bleed, own scroll)
-   and .content (Trends/Arcanes — multi-band pages that scroll as a page). */
-/* On the full-bleed/sheet screens the band sits flush against the next strip
-   (the base .statband carries the fused look itself now). */
-/* Panels lose their box frame and become full-width bands: one shared rule
-   between neighbours, nothing at the sides for lines to stop short of. */
-/* Control strips (Trends timeframe row, Arcanes/Inventory filters) join the
-   frame too. */
-/* Inventory sections: headers get side padding so text keeps its inset while
-   their rule runs edge to edge; the list table sits flush under that rule so
-   its column dividers connect to it. Tile/chip grids keep an inner gutter. */
-/* Listings: the account/connection bar is the screen's title band. */
-/* Tab strip (segmented control) in its own ruled band — used on sheet pages
-   (Listings) and inside flush wraps (Vendors), so it's unscoped. */
-/* Warning callouts become full-width bands framed by their own hot rules. */
-/* Forms (sign-in, session token) stay boxed cards — a floating frame is right
-   for a form — with a gutter inside the otherwise full-bleed page. */
-/* Market screener: the strip stack goes flush (no flex gaps between the
-   search band, the chip row, and the table) and the search box is a band. */
-/* The screener's search stays a floating box (the pre-sheet look, kept by
-   preference) — framed all around, inset inside the full-bleed page. The
-   frame + icon catch the accent while focused so it still reads as the
-   screen's primary control. */
-/* Account: profile header, info columns, tab strip, and the stat cards all
-   join the ruled frame (cards fuse into a band like .statband). */
-/* Market item view: header, price context, controls, and the bid ladder are
-   ruled bands stacked over the seller table. */
 /* Sheet tables gain the column hairlines the rtable screens already have, so
    horizontal and vertical rules meet instead of rows floating in the band. */
 .content .dtable th,
@@ -5008,8 +4710,6 @@ button.hw-nav:hover {
 .vcell:hover:not(.empty) {
   background: var(--hover);
 }
-/* custom square check — DIM-flat: bordered box, filled inner square when ticked */
-/* done rows read like grabbed vendor cells */
 .vcell .awaynote {
   color: var(--faint);
   font-size: 13px;
@@ -5050,8 +4750,6 @@ button.hw-nav:hover {
   flex-direction: column;
   min-height: 0;
 }
-/* A statband above a full-bleed table (Sets) must not flex-shrink away. */
-/* Custom rare-drop price floor: "rare > [   ]p" numeric field in the filter row. */
 /* Qty column: one line per owned refinement stack (Int ×3 over Rad ×2 — rows
    grow downward instead of cramming refinements side by side). */
 .rt-qty div {
