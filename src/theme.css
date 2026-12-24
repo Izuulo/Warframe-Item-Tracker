@@ -696,6 +696,7 @@ body.flat-deltas .neg {
   padding: 0 var(--ctl) 0 16px;
   z-index: 20;
   transition: padding var(--slide) var(--ease);
+  border-bottom: 1px solid var(--line);
 }
 .top-sp {
   flex: 1;
@@ -1389,11 +1390,6 @@ tr.over-budget td:first-child {
 tr.over-budget td {
   background: color-mix(in srgb, var(--neg) 7%, transparent);
 }
-.budget input::-webkit-outer-spin-button,
-.budget input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
 
 /* vendor empty-state note */
 
@@ -1724,40 +1720,6 @@ tr.over-budget td {
 /* reset timers */
 
 /* listings / warframe.market connection */
-.conn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 13px;
-  border: 1px solid var(--line-2);
-  background: var(--panel);
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-.conn .cdot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--faint);
-}
-.conn .cdot.online {
-  background: var(--pos);
-}
-.conn .cdot.ingame {
-  background: #5b90d8;
-}
-.conn .cdot.offline {
-  background: var(--faint);
-}
-.conn .cinfo {
-  font-size: 13px;
-}
-.conn .seg {
-  margin-left: auto;
-  display: flex;
-  border: 1px solid var(--line-2);
-}
 .segb {
   font-size: 12px;
   color: var(--soft);
@@ -1767,20 +1729,53 @@ tr.over-budget td {
   padding: 5px 12px;
   cursor: pointer;
 }
-.segb:first-child {
-  border-left: none;
-}
 .segb[aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
 }
 .conn-note {
-  font-size: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
   color: var(--hot);
-  border: 1px solid var(--hot);
-  padding: 7px 12px;
-  margin-bottom: 12px;
+  font-size: 13px;
+}
+.conn-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 2px;
+}
+.cdot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.cdot.online {
+  background: var(--pos);
+}
+.cdot.ingame {
+  background: var(--blue);
+}
+/* A form on its own in the page (sign in, session token). */
+.card-b {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 520px;
+  padding: 12px 16px 16px;
+  line-height: 1.5;
+}
+.card-b :is(p, ol) {
+  margin: 0;
+}
+.card-b ol {
+  padding-left: 18px;
+}
+.card-b .search {
+  flex: none;
+  width: 100%;
 }
 
 /* ================= add-items modal ================= */
@@ -2049,6 +2044,10 @@ tr.over-budget td {
   overscroll-behavior: contain;
   border-top: 1px solid var(--line);
 }
+.np-search {
+  flex: none;
+  margin: 10px 14px;
+}
 .np-divider {
   padding: 8px 14px 5px;
   border-top: 1px solid var(--line);
@@ -2078,18 +2077,6 @@ tr.over-budget td {
   font-size: 12px;
   color: var(--faint);
 }
-.lf-grid {
-  grid-template-columns: 1fr 1fr 1fr;
-}
-.lf-grid .cell:nth-child(2n) {
-  border-right: 1px solid var(--line);
-}
-.lf-grid .cell:nth-child(3n) {
-  border-right: none;
-}
-.lf-grid .v {
-  font-size: 14px;
-}
 .lf-body {
   display: grid;
   gap: 12px;
@@ -2109,16 +2096,18 @@ tr.over-budget td {
 .lf-select,
 .lf-qty,
 .lf-price {
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--line-2);
-  height: 32px;
+  height: 30px;
   padding: 0 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 13px;
 }
 .lf-select:focus,
 .lf-qty:focus,
 .lf-price:focus {
-  border-color: var(--accent);
+  background: var(--fill-on);
   outline: none;
 }
 .lf-select {
@@ -2134,6 +2123,11 @@ tr.over-budget td {
 .lf-qty {
   width: 64px;
   text-align: right;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
 }
 .lf-pricewrap {
   display: grid;
@@ -2146,21 +2140,17 @@ tr.over-budget td {
   flex-wrap: wrap;
 }
 .lf-price {
-  width: 110px;
-  height: 40px;
-  font-size: 22px;
+  width: 92px;
+  height: 36px;
+  font-size: 20px;
   font-weight: 700;
-  color: var(--accent);
   text-align: right;
+  appearance: textfield;
 }
 .lf-chips {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-}
-.lf-chips .chip.on {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 .lf-check {
   display: flex;
@@ -2184,18 +2174,12 @@ tr.over-budget td {
 .lf-total b {
   color: var(--accent);
 }
-.lf-pos.pos {
-  color: var(--pos);
-}
-.lf-pos.neg {
-  color: var(--neg);
-}
 .lf-actions {
   display: inline-flex;
   gap: 6px;
   justify-content: flex-end;
 }
-tr.row-hidden td {
+tr.row-hidden td:not(:last-child) {
   opacity: 0.5;
 }
 .content {
@@ -2203,6 +2187,9 @@ tr.row-hidden td {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  padding: 0 0 48px;
+}
+.content-pad {
   padding: 0 16px 48px;
 }
 /* Home: two ruled lines of facts across the page; the second one opens Rotation. */
@@ -2216,10 +2203,12 @@ tr.row-hidden td {
   width: 100%;
   padding: 0;
   border: 0;
-  border-top: 1px solid var(--line);
   background: none;
   color: var(--ink);
   text-align: left;
+}
+.facts + .facts {
+  border-top: 1px solid var(--line);
 }
 button.facts {
   cursor: pointer;
@@ -2284,10 +2273,8 @@ body.modal-open .content {
 .statband {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0;
-  margin-bottom: 12px;
+  flex: none;
   border-bottom: 1px solid var(--line);
-  border-top: 1px solid var(--line);
 }
 .statbox {
   border: 0;
@@ -2395,13 +2382,6 @@ code {
 }
 
 /* ---------------- filter strip ---------------- */
-.filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
-}
 .chip {
   height: 28px;
   padding: 0 10px;
@@ -2432,13 +2412,6 @@ code {
   flex: none;
   vertical-align: -2px;
   margin-right: 5px;
-}
-.filters .sp {
-  flex: 1;
-}
-.filters .sortlbl {
-  font-size: 12px;
-  color: var(--faint);
 }
 
 /* ---------------- section ---------------- */
@@ -2723,6 +2696,14 @@ code {
   left: auto;
   right: 0;
 }
+.viewmenu.long {
+  right: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.viewmenu.long .muted {
+  margin-left: auto;
+}
 .viewopt {
   display: flex;
   align-items: center;
@@ -2791,11 +2772,6 @@ code {
   text-align: right;
   appearance: textfield;
   -moz-appearance: textfield;
-}
-.fm-num input::-webkit-outer-spin-button,
-.fm-num input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 .fm-row input[type="checkbox"] {
   accent-color: var(--accent);
@@ -3034,21 +3010,10 @@ body.hide-scan-tag .itag-scan {
 }
 
 /* Uniform 30px toolbar height (scoped to .filters). */
-.filters .search {
-  height: 30px;
-  padding: 0 10px;
-}
-.filters .chip,
-.filters .viewbtn {
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 10px;
-}
 /* ===== end Inventory display overhaul ===== */
 
 .empty {
-  padding: 18px 2px;
+  padding: 16px;
   color: var(--faint);
   font-size: 13px;
 }
@@ -3214,6 +3179,16 @@ body.hide-scan-tag .itag-scan {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
+}
+.btn.text,
+.dtable .btn.sm {
+  background: none;
+  color: var(--soft);
+}
+.btn.text:hover,
+.dtable .btn.sm:hover {
+  background: var(--fill);
+  color: var(--ink);
 }
 .btn.warn:hover {
   color: var(--neg);
@@ -3556,24 +3531,6 @@ body.hide-scan-tag .itag-scan {
 }
 
 /* ================= trends screen ================= */
-.tf-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-.tf-row .lbl {
-  font-size: 12px;
-  color: var(--faint);
-}
-.tf-row .sp {
-  flex: 1;
-}
-.tf-row .note {
-  font-size: 11px;
-  color: var(--faint);
-}
 
 /* ===================== Dashboard (Home) — launch pad ===================== */
 /* ==================================================================
@@ -3607,21 +3564,43 @@ body.hide-scan-tag .itag-scan {
 /* hot-movers mini list — fills the panel under the search */
 
 .tpanel {
-  border: 1px solid var(--line-2);
-  background: var(--panel);
+  border-bottom: 1px solid var(--line);
   min-width: 0;
 }
 .tpanel-h {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 6px 16px;
   border-bottom: 1px solid var(--line);
 }
 .tpanel-h h3 {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
+}
+/* One row of controls: chips, menus and buttons, on every screen. */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.tools .sp {
+  flex: 1;
+}
+.tools > .muted {
+  padding: 0 6px;
+}
+.tools .btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 .tpanel-h .meta {
   margin-left: auto;
@@ -4499,7 +4478,8 @@ body.hide-scan-tag .itag-scan {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
 }
 .mkt-id {
   display: flex;
@@ -4524,19 +4504,13 @@ body.hide-scan-tag .itag-scan {
   color: var(--blue);
   text-decoration: underline;
 }
-.mkt-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
 .mkt-field {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  padding-left: 10px;
   color: var(--soft);
+  font-size: 13px;
 }
 .mkt-field .lf-qty {
   width: 72px;
@@ -4546,54 +4520,21 @@ body.hide-scan-tag .itag-scan {
   min-width: 96px;
 }
 /* status dot (own copy — `.cdot` is scoped to the connection bar) */
-.mkt-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  vertical-align: middle;
-  margin-right: 3px;
-  background: var(--faint);
-}
-.mkt-dot.ingame {
-  background: var(--pos);
-}
-.mkt-dot.online {
-  background: var(--blue);
-}
 .deal {
-  margin-left: 6px;
-  font-size: 11px;
+  margin-left: 8px;
   color: var(--pos);
-  border: 1px solid var(--pos);
-  padding: 0 3px;
+  font-size: 12px;
+}
+.seen.ingame {
+  color: var(--pos);
+}
+.seen.offline {
+  color: var(--faint);
 }
 
 /* ---- Market screener (browse + rich search) ---- */
-.mkt-screener {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 /* The screener already spaces its children with the flex gap above, so the
    shared .mkt-filters margin-bottom would double the gap under the filter row. */
-.mkt-screener .mkt-filters {
-  margin-bottom: 0;
-}
-.mkt-search {
-  height: 38px;
-  font-size: 13px;
-}
-.mkt-filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.mkt-filters .sp {
-  flex: 1;
-}
 .mkt-sep {
   width: 1px;
   align-self: stretch;
@@ -4606,27 +4547,16 @@ body.hide-scan-tag .itag-scan {
    up a semantic hover colour — green for positives, red for the negative — so
    the +/- model is legible on contact. Motion is deferred to the global
    prefers-reduced-motion guard. */
-.riven-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.riven-statsec {
-  border: 1px solid var(--line);
-  background: var(--panel);
-}
 .riven-sechead {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 10px;
-}
-.riven-statsec:has(.riven-statrow) .riven-sechead {
-  border-bottom: 1px solid var(--line);
+  padding: 8px 6px 8px 16px;
 }
 .riven-sechead .rsh-label {
-  font-size: 11px;
-  color: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 .riven-sechead .rsh-count {
   font-size: 12px;
@@ -4637,25 +4567,15 @@ body.hide-scan-tag .itag-scan {
 }
 .riven-statrow {
   display: grid;
-  grid-template-columns: 1fr auto 22px;
+  grid-template-columns: 1fr auto 24px;
   align-items: center;
   gap: 10px;
-  padding: 7px 10px 7px 8px;
+  padding: 5px 10px 5px 16px;
   border-top: 1px solid var(--line);
-  border-left: 2px solid transparent;
   animation: riven-row-in .16s ease both;
 }
 .riven-statsec .riven-statrow:first-of-type {
   border-top: none;
-}
-.riven-statrow:hover {
-  background: var(--hover);
-}
-.riven-statrow.rv-pos:hover {
-  border-left-color: var(--pos);
-}
-.riven-statrow.rv-neg:hover {
-  border-left-color: var(--neg);
 }
 @keyframes riven-row-in {
   from {
@@ -4689,8 +4609,8 @@ body.hide-scan-tag .itag-scan {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
   color: var(--faint);
+  font-size: 12px;
 }
 .riven-val .rv-unit {
   width: 14px;
@@ -4698,23 +4618,12 @@ body.hide-scan-tag .itag-scan {
   color: var(--soft);
 }
 .riven-empty {
-  padding: 9px 10px;
-  font-size: 12px;
+  padding: 0 16px 12px;
   color: var(--faint);
+  font-size: 13px;
 }
 
 /* Add-stat trigger: one fixed footprint so both sections' buttons match. */
-.riven-addbtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 104px;
-}
-.riven-addbtn svg {
-  width: 13px;
-  height: 13px;
-}
 
 /* Filterable popover: sticky search header over a scrolling list (the previous
    blur-to-close menu swallowed scroll gestures; this closes on outside-click). */
@@ -4728,9 +4637,11 @@ body.hide-scan-tag .itag-scan {
   top: calc(100% + 4px);
   z-index: 50;
   width: 248px;
-  background: var(--bg-2);
+  overflow: hidden;
+  background: var(--panel);
   border: 1px solid var(--line-2);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
   animation: riven-menu-in .13s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 @keyframes riven-menu-in {
@@ -4744,17 +4655,14 @@ body.hide-scan-tag .itag-scan {
   }
 }
 .riven-menu-head {
-  position: sticky;
-  top: 0;
-  background: var(--bg-2);
-  border-bottom: 1px solid var(--line);
-  padding: 6px;
+  padding: 5px 5px 0;
 }
 .riven-menu-head .search {
   height: 30px;
 }
 .riven-menu-list {
   max-height: 264px;
+  padding: 5px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -4763,22 +4671,18 @@ body.hide-scan-tag .itag-scan {
   align-items: center;
   gap: 8px;
   width: 100%;
-  text-align: left;
-  font-size: 13px;
-  color: var(--soft);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r);
   background: transparent;
-  border: none;
-  padding: 7px 11px;
+  color: var(--soft);
+  font-size: 13px;
+  text-align: left;
   cursor: pointer;
-  transition: background .12s ease, color .12s ease, padding-left .12s ease;
-}
-.riven-menu-opt + .riven-menu-opt {
-  border-top: 1px solid var(--line);
 }
 .riven-menu-opt:hover {
-  background: var(--hover);
+  background: var(--fill);
   color: var(--ink);
-  padding-left: 15px;
 }
 .riven-menu-opt .rmo-unit {
   margin-left: auto;
@@ -4801,8 +4705,8 @@ body.hide-scan-tag .itag-scan {
   padding: 3px 0;
 }
 .riven-stat {
-  font-size: 12px;
   color: var(--soft);
+  font-size: 13px;
   white-space: nowrap;
 }
 /* Positive rolls default to a light green; the stats we actually searched for
@@ -4811,18 +4715,18 @@ body.hide-scan-tag .itag-scan {
    Riven-specific class names (not the global .pos/.neg) so the app-wide
    "flat deltas" preference doesn't grey these out. */
 .riven-stat.rv-pos {
-  color: #8fdca8;
+  color: var(--ink);
 }
 .riven-stat.rv-neg {
   color: var(--neg);
 }
 .riven-stat.rv-want {
-  color: #2f9e54;
+  color: var(--pos);
   font-weight: 600;
 }
 .riven-stat b {
-  font-weight: 500;
   margin-left: 2px;
+  font-weight: 500;
 }
 .dtable td:has(.riven-stats) {
   vertical-align: middle;
@@ -4830,35 +4734,17 @@ body.hide-scan-tag .itag-scan {
 /* Riven results read denser than other tables — bump the whole table up a notch
    (grade, price, seller, MR, stats, button) for legibility. Scoped to this table
    so other screens' .dtable sizing is untouched. */
-.riven-rtable th {
-  font-size: 12px;
-}
-.riven-rtable td {
-  font-size: 13px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-.riven-rtable .riven-stat {
-  font-size: 13px;
-}
-.riven-rtable .riven-stat b {
-  font-size: 13px;
-}
-.riven-rtable .btn.sm {
-  font-size: 13px;
-  padding: 5px 11px;
-}
 
 /* Value estimate readout + per-listing deal badge (Riven Search). */
 .riven-estimate {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 2px 2px 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
 .re-label {
-  font-size: 11px;
   color: var(--soft);
 }
 .re-point {
@@ -4869,21 +4755,10 @@ body.hide-scan-tag .itag-scan {
   color: var(--soft);
 }
 .re-conf {
-  font-size: 11px;
-  padding: 1px 5px;
-  border: 1px solid var(--line-2);
   color: var(--soft);
 }
-.re-conf.low {
-  color: var(--neg);
-  border-color: var(--neg);
-}
-.re-conf.high {
-  color: var(--pos);
-  border-color: var(--pos);
-}
 .re-note {
-  font-size: 12px;
+  font-size: 13px;
 }
 .riven-deal {
   font-size: 12px;
@@ -4905,22 +4780,6 @@ body.hide-scan-tag .itag-scan {
 /* Polarity / Max rolls / Max MR / Save / Open weapon row — unify the text size
    (the inputs fell back to the browser default, larger than the 11px labels and
    buttons) and match every control's height so the row reads as one set. */
-.riven-constraints .mkt-field,
-.riven-constraints .mkt-field .muted {
-  font-size: 13px;
-}
-.riven-constraints .lf-select,
-.riven-constraints .lf-qty {
-  font-size: 13px;
-  height: 30px;
-}
-.riven-constraints .btn.sm {
-  font-size: 13px;
-  height: 30px;
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-}
 
 .mkt-table .rowlink {
   cursor: pointer;
@@ -4936,22 +4795,22 @@ body.hide-scan-tag .itag-scan {
 .mkt-add {
   white-space: nowrap;
 }
-.mkt-add .btn {
-  margin-left: 4px;
-  min-width: 32px;
+.rm.on,
+.rm.on:hover {
+  color: var(--pos);
+  background: none;
+}
+.rm[disabled] {
+  cursor: default;
 }
 .load-more {
   width: 100%;
-  margin-top: 8px;
-  justify-content: center;
+  padding: 10px;
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
 }
 /* sale-notes marker (SoldHistory) — hover for the note text */
-.note-mark {
-  margin-left: 5px;
-  font-size: 11px;
-  color: var(--soft);
-  cursor: help;
-}
 /* per-row daily volume in the Trends signal rows */
 /* arcane rarity cell — tinted by tier, common is muted */
 .rarity {
@@ -4974,10 +4833,8 @@ body.hide-scan-tag .itag-scan {
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-  padding: 8px 12px;
-  margin-bottom: 12px;
-  border: 1px solid var(--line);
-  background: var(--panel, transparent);
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
 }
 .mkt-ctx-deltas {
   display: flex;
@@ -4995,37 +4852,26 @@ body.hide-scan-tag .itag-scan {
 .mkt-range-track {
   position: relative;
   flex: 1;
-  height: 4px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-}
-.mkt-range-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
   background: var(--line-2);
 }
 .mkt-range-dot {
   position: absolute;
   top: 50%;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
   transform: translateY(-50%);
+  border-radius: 50%;
   background: var(--ink);
 }
 
 /* ---- Bid ladder (demand depth) ---- */
-.bidladder {
-  border: 1px solid var(--line);
-  padding: 8px 12px;
-  margin-bottom: 12px;
-}
 .bidladder-h {
-  font-size: 11px;
-  color: var(--soft);
   margin-bottom: 6px;
+  color: var(--soft);
+  font-size: 12px;
 }
 .bidrow {
   display: flex;
@@ -5041,9 +4887,8 @@ body.hide-scan-tag .itag-scan {
 .bidrow-track {
   position: relative;
   flex: 1;
-  height: 8px;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  height: 6px;
+  background: var(--fill);
 }
 .bidrow-fill {
   position: absolute;
@@ -6242,20 +6087,12 @@ button.hw-nav:hover {
    rows are bands inside the same hairline frame as the table, and every rule
    runs edge to edge instead of floating as inset islands.
    Two variants share it: .rtable-wrap (Relics/Sets — full-bleed, own scroll)
-   and .content-sheet (Trends/Arcanes — multi-band pages that scroll as a page). */
-.content.content-sheet {
-  padding: 0 0 48px;
-}
+   and .content (Trends/Arcanes — multi-band pages that scroll as a page). */
 /* On the full-bleed/sheet screens the band sits flush against the next strip
    (the base .statband carries the fused look itself now). */
-.rtable-wrap .statband,
-.content-sheet .statband {
-  margin-bottom: 0;
-}
 /* Panels lose their box frame and become full-width bands: one shared rule
    between neighbours, nothing at the sides for lines to stop short of. */
-.content-sheet .tpanel,
-.content-sheet .market-hero {
+.content .market-hero {
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -6263,144 +6100,79 @@ button.hw-nav:hover {
 }
 /* Control strips (Trends timeframe row, Arcanes/Inventory filters) join the
    frame too. */
-.content-sheet .tf-row,
-.content-sheet .mkt-filters,
-.content-sheet .filters {
-  margin: 0;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
 /* Inventory sections: headers get side padding so text keeps its inset while
    their rule runs edge to edge; the list table sits flush under that rule so
    its column dividers connect to it. Tile/chip grids keep an inner gutter. */
-.content-sheet .sec-h {
+.content .sec-h {
   /* symmetric padding, not margin — the header is sticky, so the space must
      travel with it (its background covers the gap when pinned), and equal
      space either side keeps collapsed sections evenly ruled */
   padding: 12px 16px;
 }
-.content-sheet .section {
+.content .section {
   /* the header's own padding provides the rhythm; a margin here would make
      the gap above a title larger than the gap below it */
   margin-bottom: 0;
 }
-.content-sheet .section .inv-tbl {
+.content .section .inv-tbl {
   margin-top: 0;
 }
-.content-sheet .inv-root .grid,
-.content-sheet .inv-root .chips {
+.content .inv-root .grid,
+.content .inv-root .chips {
   padding: 0 16px;
 }
 /* Listings: the account/connection bar is the screen's title band. */
-.content-sheet > .conn {
-  margin: 0;
-  border-left: 0;
-  border-right: 0;
-  border-top: 0;
-  padding: 9px 16px;
-}
 /* Tab strip (segmented control) in its own ruled band — used on sheet pages
    (Listings) and inside flush wraps (Vendors), so it's unscoped. */
-.tabband {
-  flex: none;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
 /* Warning callouts become full-width bands framed by their own hot rules. */
-.content-sheet > .conn-note {
-  margin: 0;
-  border-left: 0;
-  border-right: 0;
-  padding: 8px 16px;
-}
 /* Forms (sign-in, session token) stay boxed cards — a floating frame is right
    for a form — with a gutter inside the otherwise full-bleed page. */
-.content-sheet .tpanel.card {
-  border: 1px solid var(--line-2);
-  background: var(--panel);
-  margin: 12px 16px;
-}
 /* Market screener: the strip stack goes flush (no flex gaps between the
    search band, the chip row, and the table) and the search box is a band. */
-.content-sheet .mkt-screener {
-  gap: 0;
-}
 /* The screener's search stays a floating box (the pre-sheet look, kept by
    preference) — framed all around, inset inside the full-bleed page. The
    frame + icon catch the accent while focused so it still reads as the
    screen's primary control. */
-.content-sheet .mkt-search {
-  /* base .search is flex:1 — pin it so the box keeps its own height */
-  flex: none;
-  /* 2px bottom: the chip strip below brings its own 10px padding, so the
-     visual gap matches the 12px above the box */
-  margin: 12px 16px 2px;
-  transition: border-color 0.15s ease;
-}
-.content-sheet .mkt-search:focus-within {
-  border-color: var(--accent);
-}
-.content-sheet .mkt-search:focus-within svg {
-  color: var(--accent);
-}
 /* Account: profile header, info columns, tab strip, and the stat cards all
    join the ruled frame (cards fuse into a band like .statband). */
-.content-sheet .acc-head {
+.content .acc-head {
   padding: 14px 16px;
   border-bottom: 1px solid var(--line);
 }
-.content-sheet .acc-cols {
+.content .acc-cols {
   padding: 14px 16px;
 }
-.content-sheet .acc-tabs {
+.content .acc-tabs {
   margin: 0;
   padding: 0 8px;
 }
-.content-sheet .acc-cards {
+.content .acc-cards {
   gap: 0;
   margin: 0;
   border-bottom: 1px solid var(--line);
 }
-.content-sheet .acc-card {
+.content .acc-card {
   border: 0;
   border-right: 1px solid var(--line);
   background: none;
   padding: 12px 16px;
 }
-.content-sheet .acc-card:last-child {
+.content .acc-card:last-child {
   border-right: 0;
 }
 /* Market item view: header, price context, controls, and the bid ladder are
    ruled bands stacked over the seller table. */
-.content-sheet .mkt-head {
-  margin: 0;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.content-sheet .mkt-controls {
-  margin: 0;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.content-sheet .mkt-context,
-.content-sheet .bidladder {
-  margin: 0;
-  border-left: 0;
-  border-right: 0;
-  border-top: 0;
-  padding: 8px 16px;
-}
 /* Sheet tables gain the column hairlines the rtable screens already have, so
    horizontal and vertical rules meet instead of rows floating in the band. */
-.content-sheet .dtable th,
-.content-sheet .dtable td {
+.content .dtable th,
+.content .dtable td {
   border-right: 1px solid var(--line);
 }
-.content-sheet .dtable th:last-child,
-.content-sheet .dtable td:last-child {
+.content .dtable th:last-child,
+.content .dtable td:last-child {
   border-right: 0;
 }
-.content-sheet .legend {
+.content .legend {
   padding: 10px 16px;
 }
 .vgrid-wrap {
@@ -6680,19 +6452,7 @@ button.hw-nav:hover {
   flex-direction: column;
   min-height: 0;
 }
-.rtable-filters {
-  /* kill the base .mkt-filters margin-bottom — it floated the table 12px
-     below this strip's rule, leaving the header's column dividers hanging */
-  margin: 0;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
-  flex: none;
-  align-items: center;
-}
 /* A statband above a full-bleed table (Sets) must not flex-shrink away. */
-.rtable-wrap .statband {
-  flex: none;
-}
 /* Custom rare-drop price floor: "rare > [   ]p" numeric field in the filter row. */
 /* Qty column: one line per owned refinement stack (Int ×3 over Rad ×2 — rows
    grow downward instead of cramming refinements side by side). */
@@ -6820,4 +6580,24 @@ button.hw-nav:hover {
    drawer's rare reward row. Gold, like the in-game rarity. */
 .rt-rare {
   color: var(--ducat);
+}
+.riven-weapon {
+  position: relative;
+  width: 280px;
+  margin-right: 6px;
+}
+.riven-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--line);
+}
+.riven-statsec + .riven-statsec {
+  border-left: 1px solid var(--line);
+}
+.bidladder {
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.mkt-head .btn {
+  font-size: 13px;
 }

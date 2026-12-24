@@ -74,15 +74,15 @@ export function SoldHistory({ onOpen }: { onOpen: (slug: string) => void }) {
   return (
     <>
       <div className="statband">
-        <StatBox k="Earned · 7d" v={fmt(stats.e7)} unit="p" dcls="pos" />
-        <StatBox k="Earned · 30d" v={fmt(stats.e30)} unit="p" />
+        <StatBox k="Earned in 7 days" v={fmt(stats.e7)} unit="p" dcls="pos" />
+        <StatBox k="Earned in 30 days" v={fmt(stats.e30)} unit="p" />
         <StatBox k="Units sold" v={fmt(stats.units)} />
-        <StatBox k="Avg sale" v={fmt(stats.avg)} unit="p" />
+        <StatBox k="Average sale" v={fmt(stats.avg)} unit="p" />
         <StatBox k="Best sale" v={fmt(stats.best)} unit="p" />
       </div>
 
       {cats.length > 1 ? (
-        <div className="mkt-filters">
+        <div className="tools">
           <Chip active={cat === "all"} onClick={() => setCat("all")}>
             All
           </Chip>
@@ -113,7 +113,7 @@ export function SoldHistory({ onOpen }: { onOpen: (slug: string) => void }) {
                 span={7}
                 loading={isLoading}
                 error={isError}
-                emptyText="No sales logged yet — sell from the Drawer."
+                emptyText="No sales yet. Press Sell in an item's panel to log one."
               />
             ) : (
               visible.map((r) => {
@@ -128,8 +128,8 @@ export function SoldHistory({ onOpen }: { onOpen: (slug: string) => void }) {
                         sub={CATEGORY_LABELS[r.category] ?? r.category}
                         tags={
                           r.notes ? (
-                            <span className="note-mark" title={r.notes}>
-                              ✎
+                            <span className="itag" title={r.notes}>
+                              Note
                             </span>
                           ) : null
                         }
@@ -139,12 +139,11 @@ export function SoldHistory({ onOpen }: { onOpen: (slug: string) => void }) {
                       className={clsx("r", vm == null ? "muted" : vm >= 0 ? "pos" : "neg")}
                       title={
                         r.market_median_at_sale_time != null
-                          ? `market median was ${r.market_median_at_sale_time}p at sale time`
+                          ? `It usually went for ${r.market_median_at_sale_time}p at the time`
                           : undefined
                       }
                     >
                       {vm == null ? "—" : pct(vm)}
-                      {vm != null && vm >= 10 ? <span className="deal">good</span> : null}
                     </td>
                     <td className="r">{r.qty}</td>
                     <td className="r">{fmt(r.plat_per_unit)}p</td>
@@ -155,13 +154,8 @@ export function SoldHistory({ onOpen }: { onOpen: (slug: string) => void }) {
                       onKeyDown={(e) => e.stopPropagation()}
                     >
                       {isToday(r.sold_at) ? (
-                        <button
-                          type="button"
-                          className="rm"
-                          title="Undo"
-                          onClick={() => undo.mutate(r.id)}
-                        >
-                          ↺
+                        <button type="button" className="btn sm" onClick={() => undo.mutate(r.id)}>
+                          Undo
                         </button>
                       ) : null}
                     </td>
@@ -173,7 +167,7 @@ export function SoldHistory({ onOpen }: { onOpen: (slug: string) => void }) {
         </table>
         {hasMore ? (
           <button type="button" className="btn load-more" onClick={more}>
-            Showing {shown} of {fmt(total)} — load more
+            Show more ({shown} of {fmt(total)})
           </button>
         ) : null}
       </div>

@@ -32,7 +32,7 @@ import {
   useWfmAccount,
   useWorldstate,
 } from "../../hooks/queries";
-import { clsx, fmt, fmtK, msUntil, nextUtc, pct, syncedAgo } from "../../lib/format";
+import { clsx, fmt, fmtK, kindOf, msUntil, nextUtc, pct, syncedAgo } from "../../lib/format";
 import { usePersistedJSON } from "../../lib/persist";
 import type { AppNotification, ResourceRow } from "../../lib/types";
 import { Countdown, TierBadge } from "../Countdown";
@@ -302,7 +302,7 @@ function InventoryWidget({ w, h, focused, onOpen }: WidgetProps) {
           slug={r.slug}
           name={r.display_name}
           thumb={r.thumbnail_url}
-          sub={r.part_type}
+          sub={kindOf(r.part_type)}
           right={`${fmt(r.realizable_plat)}p`}
           onOpen={onOpen}
         />
@@ -757,7 +757,7 @@ function MarketPulseWidget({ w, h, focused, onOpen }: WidgetProps) {
           slug={r.slug}
           name={r.display_name}
           thumb={r.thumbnail_url}
-          sub={r.part_type}
+          sub={kindOf(r.part_type)}
           right={pct(r.delta)}
           tone={toneOf(r.delta)}
           onOpen={onOpen}
@@ -820,7 +820,7 @@ function MarketSearchWidget({ h, focused, onOpen }: WidgetProps) {
               slug={r.slug}
               name={r.display_name}
               thumb={r.thumbnail_url}
-              sub={r.part_type}
+              sub={kindOf(r.part_type)}
               right={r.median_plat == null ? "—" : `${fmt(r.median_plat)}p`}
               onOpen={pick}
             />
@@ -846,7 +846,7 @@ function MarketSearchWidget({ h, focused, onOpen }: WidgetProps) {
             slug={r.slug}
             name={r.display_name}
             thumb={r.thumbnail_url}
-            sub={r.part_type}
+            sub={kindOf(r.part_type)}
             right={r.median_plat == null ? "—" : `${fmt(r.median_plat)}p`}
             onOpen={(slug) => {
               remember(r);

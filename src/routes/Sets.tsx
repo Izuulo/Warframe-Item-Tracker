@@ -136,7 +136,7 @@ export function Sets({
         <StatBox k="Avg completion" v={`${stats.avg.toFixed(0)}%`} />
       </div>
 
-      <div className="mkt-filters rtable-filters">
+      <div className="tools">
         {STATE_CHIPS.map(([f, label]) => (
           <Chip
             key={f}

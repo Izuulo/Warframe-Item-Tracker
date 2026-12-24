@@ -451,7 +451,7 @@ function Overview({ onOpen, onNavigate }: { onOpen: OpenFn; onNavigate: NavFn })
         <StatCard label="Avg sale" d={ICON.ducat} color="var(--ducat)" vals={avgVals} />
       </div>
 
-      <div className="filters" style={{ marginBottom: 0 }}>
+      <div className="tools" style={{ marginBottom: 0 }}>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn pri sm" onClick={() => onNavigate("listings")}>
           ＋ New listing
@@ -714,7 +714,7 @@ function ArmoryTab({ onOpen }: { onOpen: OpenFn }) {
 
   return (
     <>
-      <div className="filters">
+      <div className="tools">
         <Chip active={cat === "all"} onClick={() => setCat("all")} count={rows.length}>
           All
         </Chip>

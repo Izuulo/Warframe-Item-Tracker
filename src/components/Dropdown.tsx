@@ -15,6 +15,7 @@ export function Dropdown({
   onChange,
   align = "left",
   title,
+  disabled,
 }: {
   icon?: IconName;
   value: string;
@@ -22,6 +23,7 @@ export function Dropdown({
   onChange: (value: string) => void;
   align?: "left" | "right";
   title?: string;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -43,6 +45,8 @@ export function Dropdown({
         type="button"
         className="viewbtn"
         title={title}
+        disabled={disabled}
+        aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
           setOpen((o) => !o);

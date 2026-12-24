@@ -9,7 +9,7 @@ import {
   useRemoveItem,
   useWfmAccount,
 } from "../hooks/queries";
-import { clsx, fmt, pct } from "../lib/format";
+import { clsx, fmt, kindOf, pct } from "../lib/format";
 import type { HistoryPoint } from "../lib/types";
 import { openWiki } from "../lib/wiki";
 import { VaultedTag } from "./ItemTags";
@@ -152,11 +152,7 @@ export function Drawer({
         {...PANEL}
         id={slug}
         title={item.display_name}
-        sub={
-          <>
-            {item.part_type}, {item.category}
-          </>
-        }
+        sub={kindOf(item.part_type, item.category)}
         onClose={onClose}
       >
         <div className="price-row">

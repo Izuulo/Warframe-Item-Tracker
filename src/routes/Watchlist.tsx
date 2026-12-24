@@ -4,7 +4,7 @@ import { ItemTags } from "../components/ItemTags";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useAddToBuyList, useListedSlugs, useRemoveWatch, useWatchlist } from "../hooks/queries";
 import { useColumnSort, usePaged } from "../hooks/useTable";
-import { atTarget, clsx, fmt, pct, relativeDay } from "../lib/format";
+import { atTarget, clsx, fmt, kindOf, pct, relativeDay } from "../lib/format";
 import { usePersisted } from "../lib/persist";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
@@ -79,7 +79,7 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
         <StatBox k="Avg gap to target" v={`${stats.avgGap.toFixed(0)}%`} />
       </div>
 
-      <div className="mkt-filters">
+      <div className="tools">
         <Chip active={atOnly === "1"} onClick={() => setAtOnly(atOnly === "1" ? "0" : "1")}>
           At target
         </Chip>
@@ -122,7 +122,7 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                       <ItemName
                         name={r.display_name}
                         thumb={r.thumbnail_url}
-                        sub={r.part_type}
+                        sub={kindOf(r.part_type, r.category)}
                         tags={
                           <ItemTags
                             trend={r.trend}
@@ -171,7 +171,7 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
         </table>
         {hasMore ? (
           <button type="button" className="btn load-more" onClick={more}>
-            Showing {shown} of {fmt(total)} — load more
+            Show more ({shown} of {fmt(total)})
           </button>
         ) : null}
       </div>

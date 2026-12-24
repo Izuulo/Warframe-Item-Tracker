@@ -7,7 +7,7 @@ import {
   useWfmUpdateOrder,
 } from "../hooks/queries";
 import { useEscape } from "../hooks/useEscape";
-import { clsx, fmt } from "../lib/format";
+import { clsx, fmt, kindOf } from "../lib/format";
 import { Icon } from "./Icon";
 import { Glyph, Scrim } from "./ui";
 
@@ -164,14 +164,14 @@ export function ListingForm({
           <div className="lf-id">
             <span className="lf-name">{item?.display_name ?? "Loading…"}</span>
             <span className="lf-meta">
-              {item ? `${item.part_type} · ${item.category}` : ""}
-              {item && owned > 0 ? ` · own ×${owned}` : ""}
+              {item ? kindOf(item.part_type, item.category) : ""}
+              {item && owned > 0 ? `, you own ${owned}` : ""}
             </span>
           </div>
         </div>
 
         {/* Live market context */}
-        <div className="dgrid lf-grid">
+        <div className="dgrid">
           <div className="cell">
             <div className="k">Lowest ask</div>
             <div className="v">{lowestAsk == null ? "—" : `${fmt(lowestAsk)}p`}</div>
@@ -189,14 +189,14 @@ export function ListingForm({
             <div className="v">{spread == null ? "—" : `${fmt(spread)}p`}</div>
           </div>
           <div className="cell">
-            <div className="k">Sellers · buyers</div>
+            <div className="k">Sellers and buyers</div>
             <div className="v">
-              {orders ? `${fmt(orders.sellers)} · ${fmt(orders.buyers)}` : "—"}
+              {orders ? `${fmt(orders.sellers)} and ${fmt(orders.buyers)}` : "—"}
             </div>
           </div>
           <div className="cell">
             <div className="k">You own</div>
-            <div className="v">{owned > 0 ? `×${owned}` : "—"}</div>
+            <div className="v">{owned > 0 ? owned : "—"}</div>
           </div>
         </div>
 
@@ -215,7 +215,7 @@ export function ListingForm({
                     Rank {r}
                     {r === 0 ? " (unranked)" : ""}
                     {r === item.max_rank ? " (max)" : ""}
-                    {ownedAtRank(r) > 0 ? ` · own ×${ownedAtRank(r)}` : ""}
+                    {ownedAtRank(r) > 0 ? `, you own ${ownedAtRank(r)}` : ""}
                   </option>
                 ))}
               </select>
@@ -224,7 +224,7 @@ export function ListingForm({
 
           {/* Price */}
           <div className="lf-pricewrap">
-            <div className="lf-label">Price · plat</div>
+            <div className="lf-label">Price in platinum</div>
             <div className="lf-priceline">
               <input
                 className="lf-price"
@@ -239,7 +239,8 @@ export function ListingForm({
                   <button
                     key={c.label}
                     type="button"
-                    className={clsx("chip", p === c.value && "on")}
+                    className="chip"
+                    aria-pressed={p === c.value}
                     onClick={() => editPrice(String(c.value))}
                   >
                     {c.label}
@@ -251,7 +252,7 @@ export function ListingForm({
 
           {/* Quantity + visibility */}
           <div className="lf-row lf-qtyrow">
-            <span className="lf-label">Qty</span>
+            <span className="lf-label">Quantity</span>
             <input
               className="lf-qty"
               type="number"
@@ -261,7 +262,7 @@ export function ListingForm({
             />
             {owned > 0 ? (
               <>
-                <span className="muted">/ {owned} owned</span>
+                <span className="muted">of {owned}</span>
                 <button type="button" className="chip" onClick={() => setQty(String(owned))}>
                   Max
                 </button>
@@ -285,7 +286,7 @@ export function ListingForm({
                 <span className="lf-total">
                   {fmt(q)} × {fmt(p)}p = <b>{fmt(total)}p</b>
                 </span>
-                {posNote ? <span className={clsx("lf-pos", posCls)}>· {posNote}</span> : null}
+                {posNote ? <span className={posCls}>{posNote}</span> : null}
               </>
             ) : (
               <span className="muted">Enter a price and quantity.</span>

@@ -159,7 +159,7 @@ export function Relics({
 
   return (
     <div className="rtable-wrap">
-      <div className="mkt-filters rtable-filters">
+      <div className="tools">
         <Chip
           active={ownedOnly === "1"}
           onClick={() => setOwnedOnly(ownedOnly === "1" ? "0" : "1")}

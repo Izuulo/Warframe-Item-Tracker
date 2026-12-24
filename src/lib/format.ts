@@ -193,6 +193,13 @@ export const nextUtc = (hour: number, weekday?: number): string => {
   return d.toISOString();
 };
 
+/** Whether a warframe.market player can be reached right now. */
+export const SEEN: Record<string, string> = {
+  ingame: "In game",
+  online: "Online",
+  offline: "Offline",
+};
+
 export const CATEGORY_LABELS: Record<string, string> = {
   warframe: "Warframe",
   weapon: "Weapon",
@@ -200,3 +207,11 @@ export const CATEGORY_LABELS: Record<string, string> = {
   mod: "Mod",
   arcane: "Arcane",
 };
+
+/** The one word under an item's name: which part of a weapon or frame it is, or
+ *  just its category. The catalog calls everything else "Other", which says nothing. */
+export function kindOf(partType: string, category?: string): string | undefined {
+  const whole = category === "mod" || category === "arcane" || category === "set";
+  if (partType !== "Other" && !whole) return partType;
+  return category ? CATEGORY_LABELS[category] : undefined;
+}

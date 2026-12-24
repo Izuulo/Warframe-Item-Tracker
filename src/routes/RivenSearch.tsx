@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Dropdown, type DropdownOption } from "../components/Dropdown";
 import { Icon } from "../components/Icon";
 import { SortTh, StatBox, TableStatus } from "../components/ui";
 import {
@@ -9,17 +10,23 @@ import {
   useRivenWeapons,
 } from "../hooks/queries";
 import { copyText } from "../lib/clipboard";
-import { clsx, fmt } from "../lib/format";
+import { SEEN, clsx, fmt } from "../lib/format";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
 import { rivensSchema } from "../lib/searchSchemas";
 import type { RivenAttribute, RivenQuery, RivenResult, RivenWeapon } from "../lib/types";
 
-// Polarities a riven can roll (slug → in-game symbol). "any" = no preference.
-const POLARITIES: [string, string][] = [
-  ["madurai", "V (Madurai)"],
-  ["vazarin", "D (Vazarin)"],
-  ["naramon", "— (Naramon)"],
+// Polarities a riven can roll.
+const POLARITIES: DropdownOption[] = [
+  ["", "Any polarity"],
+  ["madurai", "Madurai"],
+  ["vazarin", "Vazarin"],
+  ["naramon", "Naramon"],
+];
+const SELLERS: DropdownOption[] = [
+  ["any", "Any seller"],
+  ["online", "Online sellers"],
+  ["ingame", "Sellers in game"],
 ];
 const MAX_POSITIVES = 3;
 const PREFS_KEY = "wfit.riven.prefs";
@@ -72,7 +79,7 @@ function whisperLine(r: RivenResult): string {
 }
 
 const priceOf = (r: RivenResult): number | null => r.buyout_price ?? r.starting_price;
-const TIER_LABEL = ["Exact", "All pos", "Close", "Partial", "Weapon"];
+const TIER_LABEL = ["Exact", "All wanted", "Close", "Some", "Weapon only"];
 
 export function RivenSearch({
   onOpen,
@@ -224,105 +231,87 @@ export function RivenSearch({
   }, [loadReq, loadSaved, saved.data]);
 
   return (
-    <div className="mkt-screener">
-      <WeaponPicker
-        weapons={weapons.data ?? []}
-        selected={weapon}
-        loading={weapons.isLoading}
-        onPick={pickWeapon}
-      />
-
-      {weapon ? (
-        <StatPicker
-          attrs={validAttrs}
-          positives={prefs.positives}
-          negative={prefs.negative}
-          minValues={prefs.minValues}
-          onAddPositive={addPositive}
-          onRemovePositive={removePositive}
-          onSetNegative={setNegative}
-          onSetMin={setMin}
+    <>
+      <div className="tools">
+        <WeaponPicker
+          weapons={weapons.data ?? []}
+          selected={weapon}
+          loading={weapons.isLoading}
+          onPick={pickWeapon}
         />
-      ) : null}
-
-      {/* Secondary constraints + save */}
-      {weapon ? (
-        <div className="mkt-filters riven-constraints">
-          <span className="mkt-field">
-            <span className="muted">Polarity</span>
-            <select
-              className="lf-select"
+        {weapon ? (
+          <>
+            <Dropdown
               value={prefs.polarity ?? ""}
-              onChange={(e) => patch({ polarity: e.target.value || null })}
-            >
-              <option value="">any</option>
-              {POLARITIES.map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </span>
-          <span className="mkt-field">
-            <span className="muted">Max rolls</span>
-            <input
-              className="lf-qty"
-              type="number"
-              min={0}
-              placeholder="∞"
-              value={prefs.reRollsMax}
-              onChange={(e) => patch({ reRollsMax: e.target.value })}
+              options={POLARITIES}
+              onChange={(v) => patch({ polarity: v || null })}
             />
-          </span>
-          <span className="mkt-field">
-            <span className="muted">Max MR</span>
-            <input
-              className="lf-qty"
-              type="number"
-              min={0}
-              placeholder="∞"
-              value={prefs.masteryMax}
-              onChange={(e) => patch({ masteryMax: e.target.value })}
-            />
-          </span>
-          <span className="mkt-field">
-            <span className="muted">Status</span>
-            <select
-              className="lf-select"
+            <Dropdown
               value={prefs.status}
-              onChange={(e) => patch({ status: e.target.value as StatusFilter })}
+              options={SELLERS}
+              onChange={(v) => patch({ status: v as StatusFilter })}
+            />
+            <label className="mkt-field">
+              Rolls up to
+              <input
+                className="lf-qty"
+                type="number"
+                min={0}
+                placeholder="any"
+                value={prefs.reRollsMax}
+                onChange={(e) => patch({ reRollsMax: e.target.value })}
+              />
+            </label>
+            <label className="mkt-field">
+              Mastery up to
+              <input
+                className="lf-qty"
+                type="number"
+                min={0}
+                placeholder="any"
+                value={prefs.masteryMax}
+                onChange={(e) => patch({ masteryMax: e.target.value })}
+              />
+            </label>
+            <span className="sp" />
+            <button
+              type="button"
+              className="btn sm text"
+              title="Open this weapon's details"
+              onClick={() => onOpen(weapon.slug)}
             >
-              <option value="any">any</option>
-              <option value="online">online</option>
-              <option value="ingame">in-game</option>
-            </select>
-          </span>
-          <span className="mkt-sep" />
-          <button
-            type="button"
-            className="btn sm"
-            disabled={createSaved.isPending}
-            onClick={saveCurrent}
-          >
-            ★ Save search
-          </button>
-          <button
-            type="button"
-            className="btn sm"
-            title="Open this weapon on the Market screen"
-            onClick={() => onOpen(weapon.slug)}
-          >
-            Open weapon
-          </button>
-        </div>
-      ) : null}
+              Open weapon
+            </button>
+            <button
+              type="button"
+              className="btn sm"
+              disabled={createSaved.isPending}
+              onClick={saveCurrent}
+            >
+              Save search
+            </button>
+          </>
+        ) : null}
+      </div>
 
       {weapon ? (
-        <Results search={search} weapon={weapon} prefs={prefs} patch={patch} />
+        <>
+          <StatPicker
+            attrs={validAttrs}
+            positives={prefs.positives}
+            negative={prefs.negative}
+            minValues={prefs.minValues}
+            onAddPositive={addPositive}
+            onRemovePositive={removePositive}
+            onSetNegative={setNegative}
+            onSetMin={setMin}
+          />
+          <Results search={search} weapon={weapon} prefs={prefs} patch={patch} />
+        </>
       ) : (
-        <div className="empty">Pick a weapon to search live riven auctions.</div>
+        <div className="empty">Choose a weapon to search live riven auctions.</div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -349,8 +338,8 @@ function WeaponPicker({
   }, [weapons, q]);
 
   return (
-    <div className="riven-weapon" style={{ position: "relative" }}>
-      <div className="search mkt-search">
+    <div className="riven-weapon">
+      <div className="search">
         <Icon name="search" />
         <input
           placeholder={loading ? "Loading weapons…" : "Choose a weapon…"}
@@ -365,14 +354,10 @@ function WeaponPicker({
             setOpen(true);
           }}
         />
-        {selected ? (
-          <span className="muted" style={{ paddingRight: 8 }}>
-            {selected.riven_type} · disp {selected.disposition.toFixed(2)}
-          </span>
-        ) : null}
+        {selected ? <span className="muted">{selected.riven_type}</span> : null}
       </div>
       {open && matches.length > 0 ? (
-        <div className="viewmenu" style={{ left: 0, right: 0, maxHeight: 320, overflowY: "auto" }}>
+        <div className="viewmenu long">
           {matches.map((w) => (
             <button
               key={w.slug}
@@ -382,7 +367,7 @@ function WeaponPicker({
             >
               <span>{w.name}</span>
               <span className="muted">
-                {w.riven_type} · {w.disposition.toFixed(2)}
+                {w.riven_type}, {w.disposition.toFixed(2)}
               </span>
             </button>
           ))}
@@ -445,7 +430,7 @@ function StatPicker({
           {a?.name ?? slug}
         </span>
         <label className="riven-val">
-          {kind}
+          {isPos ? "at least" : "at most"}
           <input
             className="lf-qty"
             type="number"
@@ -467,9 +452,9 @@ function StatPicker({
     <div className="riven-picker">
       <div className="riven-statsec">
         <div className="riven-sechead">
-          <span className="rsh-label">Positives</span>
+          <span className="rsh-label">Must have</span>
           <span className="rsh-count">
-            {positives.length}/{MAX_POSITIVES}
+            {positives.length} of {MAX_POSITIVES}
           </span>
           <span className="rsh-spacer" />
           <AddStatMenu
@@ -479,7 +464,9 @@ function StatPicker({
           />
         </div>
         {positives.length === 0 ? (
-          <div className="riven-empty">Add up to {MAX_POSITIVES} stats the roll must have.</div>
+          <div className="riven-empty">
+            Any stats. Add up to {MAX_POSITIVES} the roll must have.
+          </div>
         ) : (
           positives.map((slug) => row(slug, "min", () => onRemovePositive(slug)))
         )}
@@ -487,8 +474,8 @@ function StatPicker({
 
       <div className="riven-statsec">
         <div className="riven-sechead">
-          <span className="rsh-label">Negative</span>
-          <span className="rsh-count">{negative ? 1 : 0}/1</span>
+          <span className="rsh-label">Downside</span>
+          <span className="rsh-count">{negative ? 1 : 0} of 1</span>
           <span className="rsh-spacer" />
           <AddStatMenu
             options={available}
@@ -499,7 +486,7 @@ function StatPicker({
         {negative ? (
           row(negative, "max", () => onSetNegative(null))
         ) : (
-          <div className="riven-empty">Optional — leave empty to allow any downside.</div>
+          <div className="riven-empty">Any downside is fine.</div>
         )}
       </div>
     </div>
@@ -550,14 +537,13 @@ function AddStatMenu({
     <div className="riven-addmenu" ref={wrapRef}>
       <button
         type="button"
-        className="btn sm riven-addbtn"
+        className="btn sm text riven-addbtn"
         disabled={disabled}
         onClick={() => {
           setQ("");
           setOpen((o) => !o);
         }}
       >
-        <Icon name="plus" />
         Add stat
       </button>
       {open && !disabled ? (
@@ -710,13 +696,13 @@ function Results({
       </div>
       {data?.estimate ? (
         <div className="riven-estimate">
-          <span className="re-label">Est. value</span>
+          <span className="re-label">Worth about</span>
           <span className="re-point">{fmt(data.estimate.point)}p</span>
           <span className="re-range">
             {fmt(data.estimate.low)}–{fmt(data.estimate.high)}
           </span>
           <span className={clsx("re-conf", data.estimate.confidence)}>
-            {data.estimate.confidence}
+            {data.estimate.confidence} confidence
           </span>
           <span className="re-note muted">{data.estimate.rationale}</span>
         </div>
@@ -726,9 +712,7 @@ function Results({
         </div>
       ) : null}
       {data && !data.graded ? (
-        <div className="muted" style={{ padding: "4px 2px" }}>
-          Grades unavailable for this weapon (no disposition/base data) — shown as “—”.
-        </div>
+        <div className="riven-estimate muted">This weapon has no roll grades.</div>
       ) : null}
 
       <div className="tpanel">
@@ -762,7 +746,7 @@ function Results({
                 return (
                   <tr key={r.id}>
                     <td>
-                      <span className={clsx("chip", r.match_tier === 0 && "pos")}>
+                      <span className={r.match_tier === 0 ? "pos" : undefined}>
                         {TIER_LABEL[r.match_tier] ?? "—"}
                       </span>
                     </td>
@@ -799,7 +783,7 @@ function Results({
                       {r.deal ? (
                         <span className={clsx("riven-deal", r.deal.kind)}>
                           {r.deal.kind === "great"
-                            ? "Great deal"
+                            ? "Great"
                             : r.deal.kind === "overpriced"
                               ? "Overpriced"
                               : "Fair"}
@@ -814,13 +798,13 @@ function Results({
                       )}
                     </td>
                     <td>{r.owner_name}</td>
-                    <td>
-                      <span className={clsx("mkt-dot", r.owner_status)} /> {r.owner_status}
+                    <td className={clsx("seen", r.owner_status)}>
+                      {SEEN[r.owner_status] ?? r.owner_status}
                     </td>
                     <td className="r num">{r.mastery_level}</td>
                     <td className="r">
                       <button type="button" className="btn sm" onClick={() => copy(r)}>
-                        {copiedId === r.id ? "Copied!" : "Copy whisper"}
+                        {copiedId === r.id ? "Copied" : "Copy"}
                       </button>
                     </td>
                   </tr>

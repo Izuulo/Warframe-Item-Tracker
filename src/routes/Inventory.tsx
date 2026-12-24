@@ -603,7 +603,7 @@ export function Inventory({ onOpen }: { onOpen: (slug: string) => void }) {
         <StatBox k="Sold · 7d" v={fmt(summary?.sold_7d)} unit="p" />
       </div>
 
-      <div className="filters">
+      <div className="tools">
         <button
           type="button"
           className="chip"

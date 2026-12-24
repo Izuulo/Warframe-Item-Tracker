@@ -3,7 +3,7 @@ import { ItemTags } from "../components/ItemTags";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useDucats, useListedSlugs } from "../hooks/queries";
 import { useColumnSort, usePaged } from "../hooks/useTable";
-import { clsx, fmt } from "../lib/format";
+import { clsx, fmt, kindOf } from "../lib/format";
 import { usePersisted } from "../lib/persist";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
@@ -67,7 +67,7 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
         <StatBox k="Avg ducats/part" v={fmt(stats.avg)} unit="d" />
       </div>
 
-      <div className="mkt-filters">
+      <div className="tools">
         <Chip active={highDp === "1"} onClick={() => setHighDp(highDp === "1" ? "0" : "1")}>
           d/p ≥ {HIGH_DP}
         </Chip>
@@ -109,7 +109,7 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
                     <ItemName
                       name={r.display_name}
                       thumb={r.thumbnail_url}
-                      sub={r.part_type}
+                      sub={kindOf(r.part_type)}
                       tags={
                         <ItemTags
                           trend={r.trend}
@@ -137,7 +137,7 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
         </table>
         {hasMore ? (
           <button type="button" className="btn load-more" onClick={more}>
-            Showing {shown} of {fmt(total)} — load more
+            Show more ({shown} of {fmt(total)})
           </button>
         ) : null}
       </div>

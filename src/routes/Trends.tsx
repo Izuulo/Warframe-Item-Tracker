@@ -201,7 +201,7 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
       </div>
 
       {/* Signal controls: timeframe + signal-type filter + outlier clamp */}
-      <div className="tf-row">
+      <div className="tools">
         <span className="lbl">timeframe</span>
         {TFS.map((t) => (
           <button
@@ -335,7 +335,7 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
         </table>
         {hasMore ? (
           <button type="button" className="btn load-more" onClick={more}>
-            Showing {shown} of {fmt(total)} — load more
+            Show more ({shown} of {fmt(total)})
           </button>
         ) : null}
       </div>

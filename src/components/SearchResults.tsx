@@ -1,5 +1,5 @@
 import { useListedSlugs, useSearchCatalog } from "../hooks/queries";
-import { CATEGORY_LABELS, fmt } from "../lib/format";
+import { fmt, kindOf } from "../lib/format";
 import { ItemTags } from "./ItemTags";
 import { Glyph } from "./ui";
 
@@ -49,7 +49,7 @@ export function SearchResults({
                 <ItemTags trend={r.trend} vaulted={r.is_vaulted} listed={listed.has(r.slug)} />
               </span>
               <span className="sr-s">
-                {r.part_type} · {CATEGORY_LABELS[r.category]}
+                {kindOf(r.part_type, r.category)}
                 {r.owned_qty > 0 ? ` · owned ×${r.owned_qty}` : ""}
                 {r.on_watchlist ? " · watched" : ""}
               </span>

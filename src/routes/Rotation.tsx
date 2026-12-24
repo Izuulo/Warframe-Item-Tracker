@@ -494,7 +494,7 @@ function FissuresTab({ ws, deVerified }: { ws: Worldstate; deVerified: boolean }
             {deVerified ? " · DE-verified" : " · unverified (DE unreachable)"}
           </span>
         </div>
-        <div className="filters" style={{ padding: "8px 12px", marginBottom: 0 }}>
+        <div className="tools" style={{ padding: "8px 12px", marginBottom: 0 }}>
           {TIERS.map((t) => (
             <button
               key={t}
