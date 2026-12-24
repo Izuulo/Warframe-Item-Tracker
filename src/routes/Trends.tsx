@@ -1,6 +1,14 @@
 import { useMemo } from "react";
 import { MiniArea, RangeBar, Spark } from "../components/charts";
-import { BlockStatus, Chip, ItemName, SortTh, TableStatus, rowAction } from "../components/ui";
+import {
+  BlockStatus,
+  Chip,
+  ItemName,
+  SortTh,
+  StatBox,
+  TableStatus,
+  rowAction,
+} from "../components/ui";
 import { useTrends } from "../hooks/queries";
 import { useColumnSort, usePaged } from "../hooks/useTable";
 import { CATEGORY_LABELS, clsx, fmt, pct } from "../lib/format";
@@ -11,40 +19,24 @@ import { trendsSchema } from "../lib/searchSchemas";
 import type { HeatRow, TrendRow } from "../lib/types";
 
 const TFS = ["24h", "7d", "30d", "90d"] as const;
-
-/** Headline % move plus the volatility-normalized z-score (the "is this actually
- *  unusual?" signal). The σ figure takes the color once the move clears ±1 std dev. */
-function Move({ delta, z }: { delta: number; z: number }) {
-  const cls = delta >= 0 ? "pos" : "neg";
-  const notable = Math.abs(z) >= 1;
-  return (
-    <span className="mv">
-      <span className={clsx("mvd num", cls)}>{pct(delta)}</span>
-      <span className={clsx("mvz num", notable ? cls : "muted")}>
-        {z >= 0 ? "+" : ""}
-        {z.toFixed(1)}σ
-      </span>
-    </span>
-  );
-}
+const TF_LABEL = { "24h": "Day", "7d": "Week", "30d": "Month", "90d": "90 days" };
 
 type Signal = "sell" | "buy" | "unusual";
 const SIGNAL_CHIPS: [Signal, string, string][] = [
-  ["sell", "Sell signals", "items you own, high in range or spiking"],
-  ["buy", "Buy / flip", "liquid items low in their range"],
-  ["unusual", "Unusual moves", "volatility-adjusted movers"],
+  ["sell", "Sell", "Items you own that are high in their range or spiking"],
+  ["buy", "Buy", "Items that sell often and are low in their range"],
+  ["unusual", "Unusual", "Items that moved far more than they usually do"],
 ];
 
 /** One table row: the trend data plus which signal lists surfaced it. */
 type SignalRow = { row: TrendRow; signals: Set<Signal> };
 
-type Col = "name" | "range" | "price" | "move" | "z" | "volume";
+type Col = "name" | "range" | "price" | "move" | "volume";
 const CMP: Record<Col, (a: SignalRow, b: SignalRow) => number> = {
   name: (a, b) => a.row.display_name.localeCompare(b.row.display_name),
   range: (a, b) => a.row.range_pos - b.row.range_pos,
   price: (a, b) => (a.row.median_plat ?? 0) - (b.row.median_plat ?? 0),
   move: (a, b) => a.row.delta - b.row.delta,
-  z: (a, b) => a.row.z - b.row.z,
   volume: (a, b) => a.row.volume - b.row.volume,
 };
 
@@ -55,6 +47,10 @@ function moveOrder(a: SignalRow, b: SignalRow): number {
     Math.abs(b.row.delta) - Math.abs(a.row.delta) ||
     a.row.display_name.localeCompare(b.row.display_name)
   );
+}
+
+function Change({ v }: { v: number }) {
+  return <span className={v >= 0 ? "pos" : "neg"}>{pct(v)}</span>;
 }
 
 function HeatRowView({ row, scale }: { row: HeatRow; scale: number }) {
@@ -128,7 +124,7 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
       if (e.row.delta > 0) up += 1;
       else if (e.row.delta < 0) down += 1;
     }
-    return { up, down, flat: view.length - up - down };
+    return { up, down };
   }, [view]);
 
   if (isError)
@@ -139,118 +135,81 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
 
   return (
     <>
-      {/* Market hero — the big picture, fills the first screen */}
-      <div className="market-hero">
-        <div className="mh-top">
-          <div className="mh-head">
-            <span className="mh-label">Prime Market</span>
-            <span className="mh-span">{tf} index · liquid basket</span>
-          </div>
-          <div className="mh-figure">
-            <span className={clsx("mh-chg num", data.index_change >= 0 ? "pos" : "neg")}>
-              {pct(data.index_change)}
-            </span>
-            <span className="mh-breadth">
-              <b className="up">{data.advancing}</b> up · <b className="dn">{data.declining}</b>{" "}
-              down · <b>{data.flat}</b> flat
-              <span className="mh-liq">
-                · {fmt(data.liquid_count)} liquid of {fmt(data.total_priced)} priced
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className="mh-chart">
-          <MiniArea
-            data={data.index_spark}
-            w={1200}
-            h={360}
-            accent={data.index_change >= 0 ? "var(--pos)" : "var(--neg)"}
-          />
-        </div>
+      <div className="statband">
+        <StatBox
+          k="Prime market"
+          v={<Change v={data.index_change} />}
+          d={`${fmt(data.liquid_count)} items that sell often`}
+        />
+        <StatBox k="Rising" v={fmt(data.advancing)} />
+        <StatBox k="Falling" v={fmt(data.declining)} />
+        <StatBox
+          k="Your portfolio"
+          v={fmt(data.holdings_value)}
+          unit="p"
+          d={
+            <>
+              <Change v={data.holdings_change} /> in 7 days
+            </>
+          }
+        />
+        <StatBox k="Good to sell" v={fmt(data.sell_signal_count)} />
       </div>
 
-      {/* Your holdings — compact band */}
-      <div className="tpanel band hold-band">
-        <div className="tpanel-h">
-          <h3>Your holdings</h3>
-          {/* pinned to 7d (not the timeframe chips) — mirrors the Inventory header */}
-          <span className="meta">7d</span>
-        </div>
-        {data.holdings_value > 0 ? (
-          <div className="bandtop">
-            <span
-              className="bandval num"
-              title="Realizable (liquidation-adjusted) value, matching the Inventory headline"
-            >
-              ~{fmt(data.holdings_value)}p
-            </span>
-            <span
-              className={clsx("bandchg num", data.holdings_change >= 0 ? "pos" : "neg")}
-              title="Value-weighted 7d change — matches the Inventory header"
-            >
-              {pct(data.holdings_change)}
-            </span>
-            <span className="breadth">
-              <b className={data.sell_signal_count > 0 ? "up" : ""}>{data.sell_signal_count}</b>{" "}
-              sell signal{data.sell_signal_count === 1 ? "" : "s"}
-            </span>
-          </div>
-        ) : (
-          <div className="empty">No priced items owned yet.</div>
-        )}
+      <div className="mh-chart">
+        <MiniArea
+          data={data.index_spark}
+          w={1200}
+          h={200}
+          accent={data.index_change >= 0 ? "var(--pos)" : "var(--neg)"}
+        />
       </div>
 
       {/* Signal controls: timeframe + signal-type filter + outlier clamp */}
       <div className="tools">
-        <span className="lbl">timeframe</span>
         {TFS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            className="chip"
-            aria-pressed={tf === t}
-            onClick={() => setTf(t)}
-          >
-            {t}
-          </button>
+          <Chip key={t} active={tf === t} onClick={() => setTf(t)}>
+            {TF_LABEL[t]}
+          </Chip>
         ))}
         <span className="sp" />
         {SIGNAL_CHIPS.map(([s, label, hint]) => (
-          <span key={s} title={hint}>
-            <Chip
-              active={signalFilter === s}
-              onClick={() => setSignalFilter(signalFilter === s ? "all" : s)}
-            >
-              {label}
-            </Chip>
-          </span>
+          <Chip
+            key={s}
+            title={hint}
+            active={signalFilter === s}
+            onClick={() => setSignalFilter(signalFilter === s ? "all" : s)}
+          >
+            {label}
+          </Chip>
         ))}
-        <button
-          type="button"
-          className="chip"
-          aria-pressed={excludeOutliers}
-          title="Clamp troll/fat-finger price prints so they don't skew the index or signals"
+        <span className="mkt-sep" />
+        <Chip
+          active={excludeOutliers}
+          title="Leaves out joke and typo prices, so they don't bend the index"
           onClick={() => setOutliers(excludeOutliers ? "0" : "1")}
         >
-          Exclude outliers
-        </button>
+          Skip odd prices
+        </Chip>
       </div>
 
       {/* The signal table — every mover in one sortable place */}
       <div className="tpanel">
-        <div className="tpanel-h">
-          <h3>Signals</h3>
-          <span className="meta">{tf} · click a row for the item</span>
-        </div>
         <table className="dtable trend-table">
           <thead>
             <tr>
               <SortTh<Col> label="Item" col="name" sort={sort.sort} onSort={sort.cycle} />
               <SortTh<Col> label="Range" col="range" sort={sort.sort} onSort={sort.cycle} />
-              <th className="tt-spark">Spark</th>
+              <th className="tt-spark">Trend</th>
               <SortTh<Col> label="Price" col="price" sort={sort.sort} onSort={sort.cycle} right />
               <SortTh<Col> label="Move" col="move" sort={sort.sort} onSort={sort.cycle} right />
-              <SortTh<Col> label="Volume" col="volume" sort={sort.sort} onSort={sort.cycle} right />
+              <SortTh<Col>
+                label="Sold a day"
+                col="volume"
+                sort={sort.sort}
+                onSort={sort.cycle}
+                right
+              />
             </tr>
           </thead>
           <tbody>
@@ -270,9 +229,9 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
                       thumb={e.row.thumbnail_url}
                       sub={
                         e.row.owned_qty > 0
-                          ? `you own ×${e.row.owned_qty}`
+                          ? `${e.row.owned_qty} owned`
                           : e.row.on_watchlist
-                            ? "on watchlist"
+                            ? "On watchlist"
                             : undefined
                       }
                       tags={
@@ -312,12 +271,13 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
                     <Spark data={e.row.spark} up={e.row.delta >= 0} />
                   </td>
                   <td className="r num">{fmt(e.row.median_plat)}p</td>
-                  <td className="r">
-                    <Move delta={e.row.delta} z={e.row.z} />
+                  <td
+                    className={clsx("r num", e.row.delta >= 0 ? "pos" : "neg")}
+                    title={`${Math.abs(e.row.z).toFixed(1)} times its usual move`}
+                  >
+                    {pct(e.row.delta)}
                   </td>
-                  <td className="r num muted" title="avg daily trade volume (liquidity)">
-                    {fmt(e.row.volume)}/d
-                  </td>
+                  <td className="r num muted">{fmt(e.row.volume)}</td>
                 </tr>
               ))
             )}
@@ -325,10 +285,7 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
           <tfoot>
             <tr>
               <td colSpan={6}>
-                <span className="num">{fmt(view.length)}</span> signals ·{" "}
-                <span className="num pos">{breadth.up}</span> up ·{" "}
-                <span className="num neg">{breadth.down}</span> down ·{" "}
-                <span className="num">{breadth.flat}</span> flat
+                {fmt(view.length)} items, {breadth.up} up and {breadth.down} down
               </td>
             </tr>
           </tfoot>
@@ -343,7 +300,7 @@ export function Trends({ onOpen }: { onOpen: (slug: string) => void }) {
       {/* Category heat — the sector map */}
       <div className="tpanel">
         <div className="tpanel-h">
-          <h3>Category heat</h3>
+          <h3>By category</h3>
         </div>
         {data.category_heat.map((h) => (
           <HeatRowView key={h.category} row={h} scale={heatScale} />

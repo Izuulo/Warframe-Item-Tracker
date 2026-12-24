@@ -74,9 +74,9 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
     <>
       <div className="statband">
         <StatBox k="Watching" v={fmt(stats.watching)} />
-        <StatBox k="At buy target" v={fmt(stats.at)} dcls="pos" />
-        <StatBox k="Buy-now spend" v={fmt(stats.spend)} unit="p" />
-        <StatBox k="Avg gap to target" v={`${stats.avgGap.toFixed(0)}%`} />
+        <StatBox k="At target" v={fmt(stats.at)} dcls="pos" />
+        <StatBox k="Cost at target" v={fmt(stats.spend)} unit="p" />
+        <StatBox k="Average gap" v={`${stats.avgGap.toFixed(0)}%`} />
       </div>
 
       <div className="tools">
@@ -97,11 +97,11 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
             <tr>
               <SortTh<WatchCol> label="Item" col="name" sort={sort} onSort={cycle} />
               <SortTh<WatchCol> label="Price" col="price" sort={sort} onSort={cycle} right />
-              <SortTh<WatchCol> label="7d" col="delta" sort={sort} onSort={cycle} right />
+              <SortTh<WatchCol> label="7 days" col="delta" sort={sort} onSort={cycle} right />
               <SortTh<WatchCol> label="Target" col="target" sort={sort} onSort={cycle} right />
               <th>Status</th>
               <SortTh<WatchCol> label="Added" col="added" sort={sort} onSort={cycle} right />
-              <th className="r">Actions</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -110,7 +110,7 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                 span={7}
                 loading={isLoading}
                 error={isError}
-                emptyText="Nothing watched yet — add items from the Drawer."
+                emptyText="Nothing watched yet. Open an item and press Add to watchlist."
               />
             ) : (
               visible.map((r) => {
@@ -142,24 +142,30 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                         <span className="pos">At target</span>
                       ) : (
                         <span className="muted">
-                          {gap == null ? "—" : `+${Math.round(gap * 100)}% to go`}
+                          {gap == null ? "—" : `${Math.round(gap * 100)}% over`}
                         </span>
                       )}
                     </td>
                     <td className="r muted">{relativeDay(r.added_at)}</td>
                     <td
-                      className="r"
+                      className="r mkt-add"
                       onClick={(e) => e.stopPropagation()}
                       onKeyDown={(e) => e.stopPropagation()}
                     >
                       <button
                         type="button"
-                        className="btn sm"
+                        className="rm"
+                        title="Add to buy list"
                         onClick={() => buy.mutate({ slug: r.slug })}
                       >
-                        + buy
-                      </button>{" "}
-                      <button type="button" className="rm" onClick={() => remove.mutate(r.slug)}>
+                        <Icon name="buy" />
+                      </button>
+                      <button
+                        type="button"
+                        className="rm"
+                        title="Stop watching"
+                        onClick={() => remove.mutate(r.slug)}
+                      >
                         <Icon name="close" />
                       </button>
                     </td>

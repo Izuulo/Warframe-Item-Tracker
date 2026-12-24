@@ -1314,79 +1314,25 @@ body.flat-deltas .neg {
 }
 
 /* budget input */
-.budget {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--line-2);
-  background: var(--bg);
-  padding: 4px 9px;
-  cursor: text;
-  transition: border-color 0.12s ease;
-}
-.budget .lbl {
-  font-size: 11px;
-  color: var(--faint);
-  user-select: none;
-}
-.budget input {
-  width: 64px;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-}
-.budget .u {
-  font-size: 12px;
-  color: var(--faint);
-  margin-left: -3px;
-}
 
 /* budget spend bar */
 .budget-bar {
-  position: relative;
-  height: 20px;
-  margin: 0 0 10px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  overflow: hidden;
+  height: 3px;
+  background: var(--line);
 }
-.budget-bar-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--accent);
-  opacity: 0.28;
+.budget-bar > div {
+  height: 100%;
+  background: var(--pos);
   transition: width 0.2s ease;
 }
-.budget-bar.near .budget-bar-fill {
-  background: var(--c-warm, #c9a35a);
-  opacity: 0.34;
+.budget-bar.near > div {
+  background: var(--hot);
 }
-.budget-bar.over .budget-bar-fill {
+.budget-bar.over > div {
   background: var(--neg);
-  opacity: 0.34;
-}
-.budget-bar-label {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  height: 100%;
-  padding: 0 8px;
-  font-size: 12px;
-  color: var(--ink);
-}
-.budget-bar.over .budget-bar-label {
-  color: var(--neg);
 }
 
 /* row flagged as past the budget line */
-tr.over-budget td:first-child {
-  box-shadow: inset 2px 0 0 var(--neg);
-}
 tr.over-budget td {
   background: color-mix(in srgb, var(--neg) 7%, transparent);
 }
@@ -1973,34 +1919,32 @@ tr.over-budget td {
   flex: none;
 }
 .qstep {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex: none;
-  border: 1px solid var(--line-2);
-  height: 18px;
+  height: 24px;
 }
 .qstep button {
-  width: 16px;
-  height: 100%;
+  width: 22px;
+  height: 22px;
   padding: 0;
-  line-height: 1;
-  background: var(--panel);
+  border: 0;
+  border-radius: var(--r);
+  background: none;
   color: var(--soft);
-  border: none;
+  font-size: 14px;
+  line-height: 1;
   cursor: pointer;
-  font-size: 13px;
 }
 .qstep button:hover {
-  background: var(--hover);
+  background: var(--fill);
   color: var(--ink);
 }
 .qstep .qn {
-  min-width: 17px;
-  text-align: center;
-  font-size: 12px;
+  min-width: 24px;
   color: var(--ink);
-  border-left: 1px solid var(--line-2);
-  border-right: 1px solid var(--line-2);
+  font-size: 13px;
+  text-align: center;
 }
 .modal-f {
   display: flex;
@@ -2272,15 +2216,17 @@ body.modal-open .content {
    hairline frame (divider + bottom rule) the tables use, app-wide. */
 .statband {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   flex: none;
   border-bottom: 1px solid var(--line);
 }
 .statbox {
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: none;
+  min-width: 0;
   padding: 8px 16px;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
 }
 .statbox:last-child {
   border-right: 0;
@@ -2309,6 +2255,12 @@ body.modal-open .content {
 .pos {
   color: var(--pos);
 }
+.ducat {
+  color: var(--ducat);
+}
+.plat {
+  color: var(--plat);
+}
 .neg {
   color: var(--neg);
 }
@@ -2328,43 +2280,9 @@ code {
 
 /* per-tile liquidity bar: realizable / market value (φ). Sits just above the
    value bar; hidden when the item is liquid. */
-.liqbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 14px;
-  height: 3px;
-  background: var(--line);
-  z-index: 3;
-}
-.liqbar-fill {
-  display: block;
-  height: 100%;
-  background: var(--soft);
-}
 
 /* confidence: dot on tiles, tag in the drawer. A perceptual ramp (filled→hollow),
    NOT the gain/loss palette; low is hollow so it reads without relying on color. */
-.tile .vbar {
-  justify-content: space-between;
-}
-.cf-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  align-self: center;
-  flex: none;
-}
-.cf-dot.high {
-  background: var(--accent);
-}
-.cf-dot.medium {
-  background: var(--soft);
-}
-.cf-dot.low {
-  background: transparent;
-  border: 1px solid var(--faint);
-}
 
 /* drawer rank breakdown (mods/arcanes) */
 .rankbox {
@@ -2406,37 +2324,32 @@ code {
   margin-left: 4px;
 }
 /* stroked inline icon in a filter chip (e.g. the Vaulted lock) */
-.chip svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  vertical-align: -2px;
-  margin-right: 5px;
-}
 
 /* ---------------- section ---------------- */
-.section {
-  margin-bottom: 14px;
-}
 .sec-h {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 4px 2px 7px;
-  cursor: pointer;
-  border-bottom: 1px solid var(--line);
-  user-select: none;
-  /* Pins to the top of the content scroll while its section streams under —
-     the table-idiom sticky-header treatment generalized to section headers. */
   position: sticky;
   top: 0;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px 9px 10px;
+  border-bottom: 1px solid var(--line);
   background: var(--bg);
+  cursor: pointer;
+  user-select: none;
 }
 .sec-h .tw {
+  display: grid;
   color: var(--faint);
-  font-size: 11px;
-  width: 10px;
+  transition: transform .15s ease;
+}
+.sec-h .tw svg {
+  width: 14px;
+  height: 14px;
+}
+.sec-h .tw.open {
+  transform: rotate(90deg);
 }
 .sec-h h2 {
   margin: 0;
@@ -2449,185 +2362,107 @@ code {
 }
 .sec-h .tot {
   margin-left: auto;
-  font-size: 13px;
   color: var(--soft);
-}
-.sec-h .tot b {
-  color: var(--accent);
+  font-size: 13px;
 }
 
 .grid {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 9px 0 2px;
+  padding: 10px 16px 14px;
 }
 
 /* ---------------- tile ---------------- */
 /* content-visibility lets the browser skip layout/paint for off-screen tiles —
    native windowing for the large grids without changing the wrapping layout. */
 .tile {
-  width: var(--tile);
-  height: var(--tile);
   position: relative;
-  cursor: pointer;
-  border: 1px solid var(--line-2);
-  border-top: 2px solid var(--t-basic);
+  display: flex;
+  flex-direction: column;
+  width: var(--tile);
+  height: calc(var(--tile) + 6px);
+  padding: 0;
   overflow: hidden;
-  background: var(--panel-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--panel);
+  cursor: pointer;
   transition: transform .09s ease, box-shadow .09s ease;
   content-visibility: auto;
-  contain-intrinsic-size: var(--tile) var(--tile);
-}
-.tile.t-exotic {
-  border-top-color: var(--t-exotic);
-}
-.tile.t-legend {
-  border-top-color: var(--t-legend);
-}
-.tile.t-rare {
-  border-top-color: var(--t-rare);
-}
-.tile.t-basic {
-  border-top-color: var(--t-basic);
+  contain-intrinsic-size: var(--tile) calc(var(--tile) + 6px);
 }
 .tile:hover {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
   z-index: 30;
+  background: var(--panel-2);
 }
-.tile.sold {
-  opacity: 0.42;
+.tile.up {
+  border-bottom-color: var(--pos);
+}
+.tile.down {
+  border-bottom-color: var(--neg);
+}
+.tile .pl {
+  padding: 1px 0 2px;
+  color: var(--tier);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* What one is worth picks the color of its price. */
+.tile,
+.chip-it {
+  --tier: var(--ink);
+}
+:is(.tile, .chip-it).t-rare {
+  --tier: var(--t-rare);
+}
+:is(.tile, .chip-it).t-legend {
+  --tier: var(--t-legend);
+}
+:is(.tile, .chip-it).t-exotic {
+  --tier: var(--t-exotic);
+}
+.inv-root.labels-hi .tile:is(.t-basic, .t-rare):not(:hover) .pl,
+.inv-root.labels-hover .tile:not(:hover) .pl {
+  display: none;
 }
 .tile .glyph {
-  position: absolute;
-  inset: 0 0 14px;
+  flex: 1;
   display: grid;
   place-items: center;
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--soft);
+  width: 100%;
+  color: var(--faint);
+  font-size: 13px;
 }
 .tile .glyph-img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 14px;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  padding: 3px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
 }
 /* corner marks */
-.tile .ct-tl {
-  position: absolute;
-  top: 1px;
-  left: 3px;
-  font-size: 8px;
-  color: var(--hot);
-  z-index: 3;
-}
 /* Vault badge: top-center (TL=hot, TR=qty are taken), so it never collides. */
-.tile .lock {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  line-height: 0;
-}
-.tile .lock svg {
-  width: 9px;
-  height: 9px;
-  color: var(--accent);
-}
 .tile .qty {
   position: absolute;
   top: 1px;
   right: 3px;
-  z-index: 3;
-  font-size: 9px;
-  color: var(--faint);
+  color: var(--ink);
+  font-size: 10px;
+  text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 2px var(--panel);
 }
 /* "Listed on warframe.market" marker — bottom-left, clear of TL/TC/TR marks. */
-.tile .listed-mark {
-  position: absolute;
-  left: 2px;
-  bottom: 15px;
-  z-index: 3;
-  line-height: 0;
-}
-.tile .listed-mark svg {
-  width: 9px;
-  height: 9px;
-  color: var(--plat);
-}
 /* value bar */
-.tile .vbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 14px;
-  background: #04060b;
-  border-top: 1px solid var(--line-2);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 3px 0 6px;
-  z-index: 2;
-}
-.tile .vbar .pl {
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1;
-}
-.tile .trend {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 3px;
-  height: 14px;
-  z-index: 3;
-}
-.trend.up {
-  background: var(--pos);
-}
-.trend.down {
-  background: var(--neg);
-}
-.trend.flat {
-  background: var(--faint);
-}
 
 /* ===== Inventory display overhaul (Update 2) — additive + scoped to .inv-root ===== */
 /* Tile size — 3 steps (scoped so it can't leak to other screens). Default --tile:46px. */
 .inv-root.dense {
-  --tile: 40px;
+  --tile: 42px;
 }
 .inv-root.tile-lg {
-  --tile: 62px;
-}
-.inv-root.tile-lg .tile .glyph {
-  font-size: 18px;
-}
-.inv-root.tile-lg .tile .glyph,
-.inv-root.tile-lg .tile .glyph-img {
-  bottom: 17px;
-}
-.inv-root.tile-lg .tile .vbar {
-  height: 17px;
-}
-.inv-root.tile-lg .tile .vbar .pl {
-  font-size: 13px;
-}
-.inv-root.tile-lg .tile .trend {
-  height: 17px;
-}
-.inv-root.tile-lg .liqbar {
-  bottom: 17px;
+  --tile: 68px;
 }
 
 /* Magnify-on-hover: pop the pointed tile out so its number is instantly readable. */
@@ -2637,21 +2472,6 @@ code {
 }
 
 /* Label-density modes — quiet cheap tiles, reveal their number on hover. */
-.inv-root.labels-hi .tile:not(.t-legend):not(.t-exotic) .vbar,
-.inv-root.labels-hover .tile .vbar {
-  display: none;
-}
-.inv-root.labels-hi .tile:not(.t-legend):not(.t-exotic) .glyph,
-.inv-root.labels-hi .tile:not(.t-legend):not(.t-exotic) .glyph-img,
-.inv-root.labels-hover .tile .glyph,
-.inv-root.labels-hover .tile .glyph-img {
-  inset: 0;
-  bottom: 0;
-}
-.inv-root.labels-hi .tile:not(.t-legend):not(.t-exotic):hover .vbar,
-.inv-root.labels-hover .tile:hover .vbar {
-  display: flex;
-}
 
 /* View switcher / Category / Sort / View-options dropdown */
 .viewsel {
@@ -2789,63 +2609,28 @@ code {
 
 /* Chips view */
 .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 9px 0 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: 0 12px;
+  padding: 6px 6px 12px;
 }
 .chip-it {
-  width: 188px;
-  height: 50px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 10px 0 9px;
-  background: var(--panel-2);
-  border: 1px solid var(--line-2);
-  border-left: 3px solid var(--t-basic);
+  gap: 10px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  text-align: left;
   cursor: pointer;
   content-visibility: auto;
-  contain-intrinsic-size: 188px 50px;
-}
-.chip-it.t-exotic {
-  border-left-color: var(--t-exotic);
-}
-.chip-it.t-legend {
-  border-left-color: var(--t-legend);
-}
-.chip-it.t-rare {
-  border-left-color: var(--t-rare);
-}
-.chip-it.t-basic {
-  border-left-color: var(--t-basic);
+  contain-intrinsic-size: auto 46px;
 }
 .chip-it:hover {
-  background: var(--hover);
-  outline: 1px solid var(--line-2);
-}
-.chip-it.sold {
-  opacity: 0.42;
-}
-.chip-it .ci-gl {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--soft);
-  background: var(--panel);
-  border: 1px solid var(--line-2);
-  overflow: hidden;
-}
-.chip-it .ci-gl img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  padding: 1px;
+  background: var(--fill);
 }
 .chip-it .ci-mid {
   min-width: 0;
@@ -2868,48 +2653,23 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.chip-it .ci-sub .hot {
-  color: var(--hot);
-}
 .chip-it .ci-r {
   text-align: right;
   flex: none;
 }
 .chip-it .ci-pl {
   display: block;
-  font-size: 14px;
+  color: var(--tier);
+  font-size: 13px;
   font-weight: 700;
-  color: #fff;
-}
-.chip-it .ci-pl .u {
-  font-size: 11px;
-  color: var(--faint);
-  font-weight: 500;
 }
 .chip-it .ci-d {
   display: block;
   font-size: 11px;
   font-weight: 600;
 }
-.chip-it .ci-d.pos {
-  color: var(--pos);
-}
-.chip-it .ci-d.neg {
-  color: var(--neg);
-}
-.chip-it .ci-d .ci-q {
-  color: var(--faint);
-}
 
 /* List view (reuses the shared .dtable) */
-.section .inv-tbl {
-  margin-top: 4px;
-}
-.inv-tbl .nm .hot {
-  color: var(--hot);
-  font-size: 11px;
-  margin-left: 5px;
-}
 .inv-tbl .tcell {
   display: inline-flex;
   align-items: center;
@@ -2918,7 +2678,6 @@ code {
 }
 .inv-tbl .stk {
   font-weight: 600;
-  color: #fff;
 }
 
 /* Excluded-from-valuation items: still visible, but dimmed with their value hidden. */
@@ -2926,24 +2685,11 @@ code {
 .chip-it.excluded {
   opacity: 0.5;
 }
-.tile.excluded .vbar .pl {
-  color: var(--faint);
-}
 .inv-tbl tr.excluded td {
   opacity: 0.55;
 }
 /* Vault / LISTED markers in the chip view (the lock badge / tag icon handle the
    grid; the list view uses the shared .itag family below). */
-.chip-it .ci-sub .vault {
-  color: var(--accent);
-  font-size: 11px;
-  margin-left: 4px;
-}
-.chip-it .ci-sub .listed-tag {
-  color: var(--plat);
-  font-size: 11px;
-  margin-left: 4px;
-}
 /* The "SCAN" tag is hidden unless the user opts in (Settings → Appearance). */
 body.hide-scan-tag .itag-scan {
   display: none;
@@ -3480,29 +3226,6 @@ body.hide-scan-tag .itag-scan {
   background: var(--panel-2);
   border: 1px solid var(--hot);
 }
-.pricing-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  padding: 7px 11px;
-  font-size: 12px;
-  color: var(--soft);
-  background: var(--panel-2);
-  border: 1px solid var(--line-2);
-}
-.pricing-note b {
-  color: var(--ink);
-}
-.pricing-note .spin {
-  width: 11px;
-  height: 11px;
-  flex: none;
-  border: 2px solid var(--line-2);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: pn-spin .8s linear infinite;
-}
 @keyframes pn-spin {
   to {
     transform: rotate(360deg);
@@ -3512,22 +3235,21 @@ body.hide-scan-tag .itag-scan {
 /* legend */
 .legend {
   display: flex;
-  gap: 14px;
   flex-wrap: wrap;
-  font-size: 12px;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
   color: var(--faint);
-  margin-top: 6px;
-  padding: 2px;
+  font-size: 12px;
 }
-.legend .sw {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.legend .t-rare {
+  color: var(--t-rare);
 }
-.legend .box {
-  width: 11px;
-  height: 11px;
-  border: 1px solid rgba(0, 0, 0, 0.4);
+.legend .t-legend {
+  color: var(--t-legend);
+}
+.legend .t-exotic {
+  color: var(--t-exotic);
 }
 
 /* ================= trends screen ================= */
@@ -3609,116 +3331,34 @@ body.hide-scan-tag .itag-scan {
 }
 
 /* market hero — the big index graph */
-.market-hero {
-  border: 1px solid var(--line-2);
-  background: var(--panel);
-  margin-bottom: 12px;
-}
-.mh-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 18px 6px;
-}
-.mh-head {
-  display: flex;
-  flex-direction: column;
-}
-.mh-label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--soft);
-}
-.mh-span {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 3px;
-}
-.mh-figure {
-  text-align: right;
-}
-.mh-chg {
-  display: block;
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1;
-}
-.mh-breadth {
-  font-size: 12px;
-  color: var(--faint);
-}
-.mh-breadth b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.mh-breadth .up {
-  color: var(--pos);
-}
-.mh-breadth .dn {
-  color: var(--neg);
-}
-.mh-liq {
-  margin-left: 6px;
-}
 .mh-chart {
-  height: 48vh;
-  min-height: 240px;
-  padding: 6px 8px 12px;
+  height: 200px;
+  padding: 12px 0 0;
+  border-bottom: 1px solid var(--line);
 }
 .mh-chart svg {
   width: 100%;
   height: 100%;
   display: block;
 }
-.hold-band {
-  margin-bottom: 12px;
-}
 
 /* market-read / holdings band */
-.band .bandtop {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  flex-wrap: wrap;
-}
-.bandchg,
-.bandval {
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1;
-}
-.breadth {
-  font-size: 12px;
-  color: var(--faint);
-}
-.breadth b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.breadth .up {
-  color: var(--pos);
-}
-.breadth .dn {
-  color: var(--neg);
-}
 
 /* category heat */
 .heatrow {
   display: grid;
-  grid-template-columns: 78px 1fr 50px;
+  grid-template-columns: 110px 1fr 60px;
   align-items: center;
-  gap: 9px;
-  padding: 7px 12px;
+  gap: 12px;
+  padding: 7px 16px;
   border-top: 1px solid var(--line);
+  font-size: 13px;
 }
 .heatrow:first-child {
   border-top: none;
 }
 .heatrow .hc {
-  font-size: 12px;
-  color: var(--soft);
+  color: var(--ink);
   white-space: nowrap;
 }
 .heatrow .hc small {
@@ -3729,17 +3369,16 @@ body.hide-scan-tag .itag-scan {
 }
 .heatbar {
   position: relative;
-  height: 9px;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  height: 6px;
+  background: var(--fill);
 }
 .heatbar .zero {
   position: absolute;
   left: 50%;
-  top: -1px;
-  bottom: -1px;
+  top: -2px;
+  bottom: -2px;
   width: 1px;
-  background: var(--line-2);
+  background: var(--faint);
 }
 .heatbar i {
   position: absolute;
@@ -3747,7 +3386,6 @@ body.hide-scan-tag .itag-scan {
   bottom: 0;
 }
 .heatrow .hv {
-  font-size: 12px;
   font-weight: 600;
   text-align: right;
 }
@@ -3775,18 +3413,6 @@ body.hide-scan-tag .itag-scan {
   font-size: 13px;
   color: var(--soft);
 }
-.mv {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.mvd {
-  font-size: 13px;
-  font-weight: 600;
-}
-.mvz {
-  font-size: 12px;
-}
 
 /* range-position bar (52-week-range style) */
 .rbar {
@@ -3805,24 +3431,18 @@ body.hide-scan-tag .itag-scan {
 .rbar-track {
   position: relative;
   flex: 1;
-  height: 4px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-}
-.rbar-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
   background: var(--line-2);
 }
 .rbar-dot {
   position: absolute;
   top: 50%;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
   transform: translateY(-50%);
+  border-radius: 50%;
   background: var(--ink);
 }
 .own {
@@ -3933,13 +3553,6 @@ body.hide-scan-tag .itag-scan {
 }
 
 /* --- collapsible chevron rotation (single ▸ glyph) --- */
-.tw {
-  display: inline-block;
-  transition: transform .15s ease;
-}
-.tw.open {
-  transform: rotate(90deg);
-}
 
 /* --- button / chip press feedback --- */
 .btn,
@@ -4795,6 +4408,9 @@ body.hide-scan-tag .itag-scan {
 .mkt-add {
   white-space: nowrap;
 }
+.mkt-add > * {
+  vertical-align: middle;
+}
 .rm.on,
 .rm.on:hover {
   color: var(--pos);
@@ -4983,12 +4599,10 @@ textarea:focus-visible {
 }
 /* Composite field boxes: the chromeless inner input must not draw its own
    outline — the container border is the focus indicator. */
-.search input:focus-visible,
-.budget input:focus-visible {
+.search input:focus-visible {
   outline: none;
 }
-.search:focus-within,
-.budget:focus-within {
+.search:focus-within {
   border-color: var(--accent);
 }
 
@@ -6092,35 +5706,11 @@ button.hw-nav:hover {
    (the base .statband carries the fused look itself now). */
 /* Panels lose their box frame and become full-width bands: one shared rule
    between neighbours, nothing at the sides for lines to stop short of. */
-.content .market-hero {
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  margin-bottom: 0;
-}
 /* Control strips (Trends timeframe row, Arcanes/Inventory filters) join the
    frame too. */
 /* Inventory sections: headers get side padding so text keeps its inset while
    their rule runs edge to edge; the list table sits flush under that rule so
    its column dividers connect to it. Tile/chip grids keep an inner gutter. */
-.content .sec-h {
-  /* symmetric padding, not margin — the header is sticky, so the space must
-     travel with it (its background covers the gap when pinned), and equal
-     space either side keeps collapsed sections evenly ruled */
-  padding: 12px 16px;
-}
-.content .section {
-  /* the header's own padding provides the rhythm; a margin here would make
-     the gap above a title larger than the gap below it */
-  margin-bottom: 0;
-}
-.content .section .inv-tbl {
-  margin-top: 0;
-}
-.content .inv-root .grid,
-.content .inv-root .chips {
-  padding: 0 16px;
-}
 /* Listings: the account/connection bar is the screen's title band. */
 /* Tab strip (segmented control) in its own ruled band — used on sheet pages
    (Listings) and inside flush wraps (Vendors), so it's unscoped. */
@@ -6171,9 +5761,6 @@ button.hw-nav:hover {
 .content .dtable th:last-child,
 .content .dtable td:last-child {
   border-right: 0;
-}
-.content .legend {
-  padding: 10px 16px;
 }
 .vgrid-wrap {
   height: 100%;
