@@ -31,6 +31,7 @@ src-tauri/src/          Rust core
                         inventory import (Linux + Windows; isolated from the market path)
   rivens/               riven search: separate wfm surface (v2 reference + v1 auctions),
                         value estimator (grade.rs/price.rs), saved-search watcher (watch.rs)
+  wallpaper_colors.rs   the Wallpaper theme's color file: read, checked, watched (Linux)
   overlay.rs            always-on-top overlay windows: the Void Cascade HUD pill + the shared
                         positioning/rebuild helpers both overlays use (separate tiny webviews)
   relic_ocr/            relic-crack price capture (issue #2): hotkey (Alt+T; no auto-detect —
@@ -113,7 +114,8 @@ The most-iterated subsystem. Full details in `docs/PERF_OPTIMIZATION.md` and inl
 - **Live heartbeat** (`lib.rs::spawn_price_heartbeat`): a perpetual 45-second tick repricing the
   stalest tier — watchlist (~10 min) → owned (~60 min) → catalog tail (6 h TTL) — well under the
   throttle ceiling. Ticks that change data emit a `prices-updated` event; the frontend refetches
-  value-bearing views immediately. A topbar badge shows data age.
+  value-bearing views immediately. The refresh button shows the
+  data's age, written out in the top row once updates stop.
 - `PRICING_VERSION` (`lib.rs`) is bumped whenever cached price derivation changes; a mismatch on
   launch wipes the derived caches and reprices cleanly.
 
@@ -128,20 +130,18 @@ The most-iterated subsystem. Full details in `docs/PERF_OPTIMIZATION.md` and inl
   (`lib/searchQuery.ts`): free text, `is:` flags, `field:value`, numeric comparisons (`ev>30`).
   Each screen registers a `SearchSchema` in `lib/searchSchemas.ts` that drives both filtering and
   autocomplete. A page that lists rows without wiring the search is considered incomplete.
-- **Click-opens-drawer** everywhere: any item row calls `onOpen(slug)` and the shared `Drawer`
-  (price, candles, spread, realizable value, rank breakdown, relic sources, actions) opens on the
-  right. The Relics screen has its own `RelicDrawer`; the item drawer stacks on top of it.
+- **Clicking an item opens its panel** everywhere: any item row calls `onOpen(slug)` and the shared
+  `Drawer` (price, candles, buyers and sellers, realizable value, rank breakdown, relic sources,
+  actions) opens on the right. Sets, relics and arcane collections have their own panels. All of them
+  use `SidePanel`, which is attached to the window and stacks an item on top of what opened it.
 - **Query layer:** thin `invoke()` wrappers in `lib/api.ts`, React Query hooks + centralized
   query keys in `hooks/queries.ts`, precise invalidation per mutation, and a `prices-updated`
   listener that refreshes active views when the heartbeat lands.
-- **Design language — the connected sheet (void revamp, 2026-07):** dense mono/void-blue theme
-  where hairlines run edge to edge and always meet another line. List screens are full-bleed via
-  one of two `App.tsx` content classes: `content-flush` (single-table spreadsheet screens —
-  Relics/Sets/Vendors; the `.rtable` owns its scroll, sticky header + summary footer) or
-  `content-sheet` (multi-band pages — Inventory/Trends/Arcanes/Listings/Market/Watchlist/Buy
-  List/Ducats/Sold History/Account, the `SHEET_SCREENS` set in `App.tsx`; panels flatten into
-  full-width ruled bands and tables gain column hairlines). `.statband` is a fused stat strip
-  (cell dividers, no boxes) everywhere. Full contract + checklist: `docs/FEATURE_PLAYBOOK.md` §B.
+- **Design:** dense tables with column lines, plain text, color only for meaning. The rules, tokens
+  and building blocks are in `docs/DESIGN.md`; the checklist for a new screen is in
+  `docs/FEATURE_PLAYBOOK.md` §B.
+- **Themes:** dark, light, and Wallpaper. `wallpaper_colors.rs` reads and watches the color file a
+  theming tool writes, and `lib/wallpaperTheme.ts` turns it into the design tokens.
 
 ## Testing and verification
 
