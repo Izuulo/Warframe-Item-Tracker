@@ -36,6 +36,19 @@ export function StatBox({
   );
 }
 
+/** One number inside a `.dgrid`: what it is, the value, and a few words beside it. */
+export function Fact({ k, v, more }: { k: string; v: React.ReactNode; more?: string | null }) {
+  return (
+    <div className="cell">
+      <div className="k">{k}</div>
+      <div className="v num">
+        {v ?? <span className="muted">—</span>}
+        {more ? <span className="u"> {more}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 export function Chip({
   active,
   title,

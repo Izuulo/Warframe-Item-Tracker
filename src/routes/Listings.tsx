@@ -126,12 +126,8 @@ function NewListingModal({
           </button>
         </div>
         <div className="search np-search">
-          <input
-            autoFocus
-            placeholder="Filter your inventory…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
+          <Icon name="search" />
+          <input autoFocus placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="np-list">
           {empty ? (

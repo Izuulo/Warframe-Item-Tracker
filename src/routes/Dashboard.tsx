@@ -6,7 +6,7 @@ import { Countdown } from "../components/Countdown";
 import type { ScreenId } from "../components/Sidebar";
 import { HomeWidgetGrid } from "../components/home/HomeWidgetGrid";
 import { useSummary, useTrends, useWorldstate } from "../hooks/queries";
-import { clsx, fmt, fmtK, msUntil, nextUtc, pct, syncedAgo } from "../lib/format";
+import { ago, clsx, fmt, fmtK, msUntil, nextUtc, pct } from "../lib/format";
 import type { Summary, TrendsData, Worldstate } from "../lib/types";
 
 type Nav = (s: ScreenId, opts?: { listingsTab?: "mine" | "recommended" }) => void;
@@ -112,7 +112,7 @@ function Overview({
         />
         <Fact k="Daily reset" v={<Countdown iso={nextUtc(0)} />} />
         <Fact k="Fissures" v={live.length} />
-        <Fact k="Prices updated" v={syncedAgo(summary?.last_synced ?? null)} />
+        <Fact k="Prices updated" v={ago(summary?.last_synced ?? null)} />
       </button>
     </div>
   );

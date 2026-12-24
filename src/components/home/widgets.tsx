@@ -32,7 +32,7 @@ import {
   useWfmAccount,
   useWorldstate,
 } from "../../hooks/queries";
-import { clsx, fmt, fmtK, kindOf, msUntil, nextUtc, pct, syncedAgo } from "../../lib/format";
+import { ago, clsx, fmt, fmtK, kindOf, msUntil, nextUtc, pct } from "../../lib/format";
 import { usePersistedJSON } from "../../lib/persist";
 import type { AppNotification, ResourceRow } from "../../lib/types";
 import { Countdown, TierBadge } from "../Countdown";
@@ -980,7 +980,7 @@ function AccountWidget({ w, h, focused }: WidgetProps) {
       loading={isLoading}
       error={isError && !data}
       big={p?.has_data ? `MR ${fmt(p.mastery_rank)}` : "—"}
-      sub={p?.has_data ? `Scanned ${syncedAgo(p.scanned_at)} ago` : "Scan the game to fill this in"}
+      sub={p?.has_data ? `Scanned ${ago(p.scanned_at)}` : "Scan the game to fill this in"}
       empty={!isLoading && !p?.has_data ? "No profile scan yet." : undefined}
       cells={[
         { k: "Platinum", v: fmtK(p?.platinum) },
@@ -1189,7 +1189,7 @@ function AlertsWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
       cells={[
         { k: "Unread", v: fmt(unread), tone: unread ? "hot" : undefined },
         { k: "Total", v: fmt(items.length) },
-        { k: "Latest", v: items[0] ? `${syncedAgo(items[0].created_at)} ago` : "—" },
+        { k: "Latest", v: items[0] ? `${ago(items[0].created_at)}` : "—" },
       ]}
       rows={items
         .slice(0, ROW_POOL)
@@ -1198,7 +1198,7 @@ function AlertsWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
             key={n.id}
             name={n.title}
             sub={n.body}
-            right={syncedAgo(n.created_at)}
+            right={ago(n.created_at)}
             tone={n.read_at == null ? "hot" : undefined}
             onClick={
               n.nav_slug

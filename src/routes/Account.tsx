@@ -263,7 +263,7 @@ function Overview({ tabs, onOpen, onNavigate }: TabProps & { onOpen: OpenFn; onN
               error={isError}
               emptyText={
                 sales.length === 0
-                  ? "No sales yet. Open an item and press Sell to record one."
+                  ? "No sales yet. They show up here when you press Sold one on an item."
                   : "Nothing matches your search."
               }
             />

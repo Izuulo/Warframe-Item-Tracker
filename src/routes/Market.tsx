@@ -502,7 +502,7 @@ function ItemView({
           unit={fairPrice == null ? undefined : "p"}
         />
         <StatBox
-          k="Median"
+          k="Usual price"
           v={median == null ? "—" : fmt(median)}
           unit={median == null ? undefined : "p"}
         />

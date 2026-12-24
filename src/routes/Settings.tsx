@@ -60,7 +60,7 @@ import {
   triggerRelicCrack,
   wipeApp,
 } from "../lib/api";
-import { clsx, fmtBytes, syncedAgo } from "../lib/format";
+import { ago, clsx, fmtBytes } from "../lib/format";
 import {
   FONTS,
   type Font,
@@ -797,7 +797,10 @@ export function Settings({
         </Row>
       </Section>
 
-      <Section title="Game data" about={`Updated ${syncedAgo(summary?.last_synced ?? null)}`}>
+      <Section
+        title="Game data"
+        about={summary?.last_synced ? `Updated ${ago(summary.last_synced)}` : undefined}
+      >
         <Row
           label="Update game data"
           hint="After a Warframe patch: new items, relics, sets and vault changes. Takes about a minute."

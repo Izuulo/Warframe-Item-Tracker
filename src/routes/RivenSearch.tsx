@@ -686,7 +686,7 @@ function Results({
           unit={summary?.min == null ? undefined : "p"}
         />
         <StatBox
-          k="Median"
+          k="Usual price"
           v={summary?.median == null ? "—" : fmt(summary.median)}
           unit={summary?.median == null ? undefined : "p"}
         />

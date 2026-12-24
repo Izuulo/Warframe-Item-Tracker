@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ItemTags } from "../components/ItemTags";
 import { SidePanel } from "../components/SidePanel";
-import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
+import { Chip, Fact, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useArcaneDashboard, useCollectionBreakdown, useListedSlugs } from "../hooks/queries";
 import { useColumnSort, usePaged } from "../hooks/useTable";
 import { clsx, fmt } from "../lib/format";
@@ -304,28 +304,11 @@ function CollectionDrawer({
       sub={`${fmt(c.pool_size)} arcanes in this Vosfor collection`}
       onClose={onClose}
     >
-      {/* Collection headline (reuses the row data — no refetch). */}
-      <div className="dgrid lf-grid">
-        <div className="cell">
-          <div className="k">Plat / 200 vf</div>
-          <div className="v">{c.ev_plat_per_pull.toFixed(1)}p</div>
-        </div>
-        <div className="cell">
-          <div className="k">Plat / vf</div>
-          <div className="v">{c.plat_per_vosfor.toFixed(2)}</div>
-        </div>
-        <div className="cell">
-          <div className="k">Legendary</div>
-          <div className="v">{c.legendary_pct > 0 ? `${c.legendary_pct}%` : "—"}</div>
-        </div>
-        <div className="cell">
-          <div className="k">Priced</div>
-          <div className="v">{Math.round(c.coverage * 100)}%</div>
-        </div>
-        <div className="cell">
-          <div className="k">Pool</div>
-          <div className="v">{fmt(c.pool_size)}</div>
-        </div>
+      <div className="dgrid">
+        <Fact k="From 200 Vosfor" v={`${c.ev_plat_per_pull.toFixed(1)}p`} />
+        <Fact k="Plat per Vosfor" v={c.plat_per_vosfor.toFixed(2)} />
+        <Fact k="Legendary chance" v={c.legendary_pct > 0 ? `${c.legendary_pct}%` : null} />
+        <Fact k="Prices known" v={`${Math.round(c.coverage * 100)}%`} />
       </div>
 
       <div className="rankbox">

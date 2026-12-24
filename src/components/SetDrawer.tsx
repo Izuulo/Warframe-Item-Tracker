@@ -5,7 +5,7 @@
 // The header carries the one external link: the *set's* warframe.market page (the
 // parts each have their own; the assembled set didn't until a beta report asked).
 import { useSets } from "../hooks/queries";
-import { clsx, fmt } from "../lib/format";
+import { CATEGORY_LABELS, clsx, fmt } from "../lib/format";
 import type { SetRow } from "../lib/types";
 import { openMarketExternal } from "../lib/wiki";
 import { SidePanel } from "./SidePanel";
@@ -68,14 +68,14 @@ export function SetDrawer({
       }
       sub={
         <>
-          {row.category}, {row.owned_parts} of {row.total_parts} parts owned{" "}
+          {`${CATEGORY_LABELS[row.category] ?? row.category}, ${row.owned_parts} of ${row.total_parts} parts. `}
           <button
             type="button"
             className="lnk"
-            title="Open the full set's warframe.market page in your browser"
+            title="Opens the set in your browser"
             onClick={() => openMarketExternal(row.set_slug)}
           >
-            warframe.market ↗
+            See it on warframe.market
           </button>
         </>
       }
@@ -87,7 +87,7 @@ export function SetDrawer({
         <table className="dtable">
           <tbody>
             <tr>
-              <td>Full-set price</td>
+              <td>Full set</td>
               <td className="r num">{row.set_value != null ? `${fmt(row.set_value)}p` : "—"}</td>
             </tr>
             <tr>
@@ -95,14 +95,14 @@ export function SetDrawer({
               <td className="r num">{partsSum != null ? `${fmt(partsSum)}p` : "—"}</td>
             </tr>
             <tr>
-              <td title="what assembling the set adds over selling parts loose">Set premium</td>
+              <td>Set over parts</td>
               <td className={clsx("r num", delta != null && (delta >= 0 ? "pos" : "neg"))}>
                 {delta != null ? `${delta >= 0 ? "+" : ""}${fmt(delta)}p` : "—"}
               </td>
             </tr>
             {!row.complete ? (
               <tr>
-                <td>To complete (buy missing)</td>
+                <td>Buying the missing parts</td>
                 <td className="r num">
                   {row.missing_value != null ? `${fmt(row.missing_value)}p` : "—"}
                 </td>
@@ -138,10 +138,10 @@ export function SetDrawer({
                 </td>
                 <td className="r num">
                   {p.median_plat != null ? `${fmt(p.median_plat)}p` : "—"}
-                  {p.required > 1 ? <span className="muted"> ×{p.required}</span> : null}
+                  {p.required > 1 ? <span className="muted"> each</span> : null}
                 </td>
                 <td className={clsx("r num", !p.owned && "muted")}>
-                  {p.required > 1 ? `${p.owned_qty}/${p.required}` : p.owned ? "✓" : "—"}
+                  {p.required > 1 ? `${p.owned_qty} of ${p.required}` : p.owned_qty || "—"}
                 </td>
               </tr>
             ))}

@@ -6,21 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { keys, useNotifications } from "../hooks/queries";
 import * as api from "../lib/api";
-import { clsx } from "../lib/format";
+import { ago, clsx } from "../lib/format";
 import type { AppNotification } from "../lib/types";
 import { Icon } from "./Icon";
 import type { ScreenId } from "./Sidebar";
 
 type NavOpts = { loadSearchId?: number; settingsSection?: string };
-
-/** Compact "5m ago" relative time. */
-function ago(iso: string): string {
-  const s = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
-}
 
 export function NotificationCenter({
   onNavigate,

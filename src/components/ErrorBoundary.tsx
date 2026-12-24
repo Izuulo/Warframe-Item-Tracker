@@ -28,14 +28,14 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="tpanel" style={{ margin: 16, padding: 16 }}>
         <div className="empty" style={{ paddingBottom: 8 }}>
-          Something broke rendering this screen.
+          Something went wrong on this screen.
         </div>
         <div className="drawer-actions">
           <button type="button" className="btn pri" onClick={() => this.setState({ error: null })}>
             Try again
           </button>
           <button type="button" className="btn" onClick={() => window.location.reload()}>
-            Reload app
+            Reload WFIT
           </button>
         </div>
       </div>

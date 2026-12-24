@@ -698,6 +698,15 @@ body.flat-deltas .neg {
   transition: padding var(--slide) var(--ease);
   border-bottom: 1px solid var(--line);
 }
+/* The price-age note is the first thing to go when a panel takes the room. */
+.topbar {
+  container: bar / inline-size;
+}
+@container bar (max-width: 780px) {
+  .top-note {
+    display: none;
+  }
+}
 .top-sp {
   flex: 1;
   align-self: stretch;
@@ -1576,62 +1585,48 @@ tr.over-budget td {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--line-2);
-  flex: none;
-  border-bottom-color: var(--line);
-}
-.modal-h h2 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-}
-.modal-cols {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 1px;
-  background: var(--line);
-  min-height: 0;
-}
-.acol {
-  background: var(--bg-2);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-.acol-h {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 10px;
+  padding: 10px 10px 10px 16px;
   border-bottom: 1px solid var(--line);
   flex: none;
 }
+.modal-h h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.modal-cols {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1px;
+  min-height: 0;
+  background: var(--line);
+}
+.acol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+.acol-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
 .acol-h h4 {
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--soft);
   white-space: nowrap;
 }
 .acol-h .ct {
   margin-left: auto;
   font-size: 11px;
   color: var(--faint);
-}
-.acol-h .all {
-  font-size: 11px;
-  color: var(--soft);
-  background: var(--panel);
-  border: 1px solid var(--line-2);
-  padding: 1px 6px;
-  cursor: pointer;
-}
-.acol-h .all:hover {
-  color: var(--ink);
-  border-color: var(--soft);
 }
 .acol-b {
   flex: 1;
@@ -1654,18 +1649,26 @@ tr.over-budget td {
 .agrp-h {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 10px;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 12px 3px 8px;
   cursor: pointer;
 }
 .agrp-h:hover {
   background: var(--hover);
 }
 .agrp-h .tw {
-  width: 9px;
+  display: grid;
   flex: none;
   color: var(--faint);
-  font-size: 11px;
+  transition: transform .15s ease;
+}
+.agrp-h .tw svg {
+  width: 14px;
+  height: 14px;
+}
+.agrp-h .tw.open {
+  transform: rotate(90deg);
 }
 .agrp-h .gn {
   flex: 1;
@@ -1688,11 +1691,11 @@ tr.over-budget td {
 .crow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  cursor: pointer;
+  gap: 9px;
+  min-height: 30px;
+  padding: 3px 12px;
   border-top: 1px solid var(--line);
-  min-height: 28px;
+  cursor: pointer;
 }
 .crow:first-child {
   border-top: none;
@@ -1701,40 +1704,38 @@ tr.over-budget td {
   background: var(--hover);
 }
 .crow.leaf {
-  padding-left: 28px;
-  border-top: 1px dotted var(--line);
+  padding-left: 34px;
 }
 .agrp-h + .crow.leaf {
   border-top: none;
 }
 .crow .cb {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  border: 1px solid var(--line-2);
-  background: var(--bg);
   display: grid;
   place-items: center;
-  font-size: 11px;
-  line-height: 1;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--faint);
+  border-radius: 4px;
   color: var(--bg);
 }
+.crow .cb svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
 .crow.on .cb {
-  background: var(--soft);
-  border-color: var(--soft);
-  color: var(--bg-2);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .crow .cn {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
-  color: var(--soft);
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
   text-overflow: ellipsis;
-}
-.crow .cn small {
-  color: var(--faint);
+  white-space: nowrap;
 }
 .crow.on .cn {
   color: var(--ink);
@@ -1777,8 +1778,8 @@ tr.over-budget td {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--line-2);
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
   flex: none;
 }
 .modal-f .info {
@@ -1798,14 +1799,12 @@ tr.over-budget td {
   width: min(460px, 96vw);
   /* The scrim stretches children full-height; this compact panel shrink-wraps
      and centers instead, so there's no dead space below the content. */
-  align-self: center;
 }
 
 /* New-listing picker: inventory-first, filterable, with a scrolling list. */
 .np-modal {
   max-width: 460px;
   width: min(460px, 96vw);
-  align-self: center;
   max-height: 80vh;
 }
 .np-list {
@@ -1829,7 +1828,7 @@ tr.over-budget td {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 12px 16px;
 }
 .lf-id {
   display: flex;
@@ -1850,23 +1849,30 @@ tr.over-budget td {
 }
 .lf-body {
   display: grid;
-  gap: 12px;
-  padding: 14px;
+  gap: 8px;
+  padding: 14px 16px;
 }
 .lf-label {
-  font-size: 11px;
-  color: var(--faint);
+  flex: none;
+  width: 76px;
+  color: var(--soft);
+  font-size: 13px;
 }
 .lf-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  min-height: 30px;
   font-size: 13px;
-  color: var(--soft);
+}
+.lf-row input[type="checkbox"] {
+  margin-right: 6px;
+}
+.lf-row .lf-qty {
+  margin-right: 6px;
 }
 .lf-select,
-.lf-qty,
-.lf-price {
+.lf-qty {
   height: 30px;
   padding: 0 8px;
   border: 0;
@@ -1876,8 +1882,7 @@ tr.over-budget td {
   font-size: 13px;
 }
 .lf-select:focus,
-.lf-qty:focus,
-.lf-price:focus {
+.lf-qty:focus {
   background: var(--fill-on);
   outline: none;
 }
@@ -1899,51 +1904,6 @@ tr.over-budget td {
 input[type="number"]::-webkit-inner-spin-button {
   appearance: none;
   margin: 0;
-}
-.lf-pricewrap {
-  display: grid;
-  gap: 6px;
-}
-.lf-priceline {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.lf-price {
-  width: 92px;
-  height: 36px;
-  font-size: 20px;
-  font-weight: 700;
-  text-align: right;
-  appearance: textfield;
-}
-.lf-chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.lf-check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--soft);
-}
-.lf-summary {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-  font-size: 13px;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.lf-total {
-  color: var(--ink);
-}
-.lf-total b {
-  color: var(--accent);
 }
 .lf-actions {
   display: inline-flex;
@@ -2172,18 +2132,19 @@ input[type="checkbox"]:focus-visible {
 .neg {
   color: var(--neg);
 }
+.hot {
+  color: var(--hot);
+}
 .muted {
   color: var(--faint);
 }
 
 /* status pill (game-scan diff) + inline code (consent phrase) */
 code {
-  font-family: var(--mono);
+  font-family: inherit;
   font-size: 12px;
   color: var(--ink);
-  background: var(--panel);
-  padding: 1px 4px;
-  border: 1px solid var(--line-2);
+  user-select: text;
 }
 
 /* per-tile liquidity bar: realizable / market value (φ). Sits just above the
@@ -2867,15 +2828,11 @@ code {
   color: var(--faint);
   font-weight: 500;
 }
-.dgrid .v .u.pos {
-  color: var(--pos);
-}
 .drawer-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   padding: 12px 14px;
-  border-top: 1px solid var(--line);
 }
 .btn {
   font-size: 13px;
@@ -3127,12 +3084,7 @@ code {
   background: var(--bg);
 }
 .recovery-panel {
-  max-width: 640px;
-  width: 100%;
-  border-color: var(--neg);
-}
-.recovery-panel .tpanel-h h3 {
-  color: var(--neg);
+  width: min(560px, 100%);
 }
 .recovery-body {
   padding: 12px 14px;
@@ -3140,15 +3092,15 @@ code {
   line-height: 1.55;
 }
 .recovery-err {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--fill);
+  font: inherit;
   font-size: 12px;
   white-space: pre-wrap;
   word-break: break-word;
   user-select: text;
-  color: var(--ink);
-  background: var(--panel-2);
-  border: 1px solid var(--neg);
-  padding: 9px 11px;
-  margin: 10px 0;
 }
 .recovery-actions {
   display: flex;
@@ -3476,6 +3428,7 @@ code {
 /* --- overlay enter polish (drawer + modals mount on open) --- */
 .modal-scrim {
   animation: scrim-in .15s ease both;
+  align-items: center;
 }
 .modal {
   animation: modal-in .15s ease both;
@@ -3483,6 +3436,12 @@ code {
   border-radius: var(--r-lg);
   box-shadow: var(--shadow);
   overflow: hidden;
+  border: 0;
+  max-width: 1200px;
+}
+/* The item picker keeps its height while you search. */
+.modal:has(.modal-cols) {
+  height: 100%;
 }
 @keyframes scrim-in {
   from {
@@ -3592,26 +3551,6 @@ code {
 /* "Wanted now" panel — a watchlist/missing-set item farmable from a live source. */
 
 /* Relics screen: inline qty stepper, tier chips, crack-now banner. */
-.qty-step {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.qty-step .qb {
-  width: 20px;
-  height: 20px;
-  line-height: 1;
-  border: 0;
-  background: var(--fill);
-  color: var(--soft);
-  cursor: pointer;
-  font-size: 13px;
-  border-radius: var(--r);
-}
-.qty-step .qb:hover {
-  color: var(--ink);
-  background: var(--fill-on);
-}
 .relic-tier {
   font-size: 13px;
   font-weight: 600;
@@ -3662,12 +3601,6 @@ code {
   text-decoration: underline;
 }
 /* The relic's drop table (replaces the old text list). */
-.cd-mark {
-  display: inline-block;
-  width: 15px;
-  color: var(--plat);
-  font-size: 11px;
-}
 
 /* overview "void traders" status rows — circle dot = live status */
 
@@ -4206,9 +4139,6 @@ textarea:focus-visible {
 .search input:focus-visible {
   outline: none;
 }
-.search:focus-within {
-  border-color: var(--accent);
-}
 
 /* ---- Account screen (Profile/Codex/Resources/Arsenal) ----
    Key/value rows follow the .qr-row idiom: soft label left, mono value right,
@@ -4216,13 +4146,16 @@ textarea:focus-visible {
 /* Wide variant (syndicates/intrinsics) — two+ columns, each cell its own row,
    column-gap separating the pairs and a per-cell hairline for alignment. */
 .lnk {
-  background: none;
-  border: none;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
   padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
   font: inherit;
+  cursor: pointer;
+}
+.lnk:hover {
+  color: var(--ink);
+  text-decoration: underline;
 }
 
 /* ---- Account redesign: Tenno trader profile (Koala direction) ----
@@ -4231,9 +4164,6 @@ textarea:focus-visible {
 /* Overview — D/W/M stat cards */
 
 /* marker pill (trades type / value tier) */
-.dtable tr.sel {
-  background: var(--hover);
-}
 
 /* Resources — drag-to-feature tray */
 
@@ -4730,9 +4660,6 @@ button.hw-nav:hover {
 .hw .neg {
   color: var(--neg);
 }
-.hw .hot {
-  color: var(--hot);
-}
 /* Arbitration widget headline: the tier letter wears its grade color (same
    ramp as .tierb — S gold … F red; unrated stays the base ink). */
 .hw .g-s {
@@ -5158,9 +5085,6 @@ button.hw-nav:hover {
 .rtable tbody tr.rt-row {
   cursor: pointer;
 }
-.rtable tbody tr.rt-row:hover td {
-  background: var(--panel);
-}
 .rtable tbody tr.rt-unowned .nm {
   color: var(--soft);
 }
@@ -5206,8 +5130,8 @@ button.hw-nav:hover {
 .rt-signals {
   display: inline-flex;
   gap: 12px;
-  flex-wrap: wrap;
   color: var(--soft);
+  white-space: nowrap;
 }
 .rt-signals .set {
   color: var(--plat);

@@ -136,10 +136,9 @@ export function RelicDrawer({
                 <tr key={r.refinement}>
                   <td>{r.refinement}</td>
                   <td className="r num">
-                    <span className="qty-step">
+                    <span className="qstep">
                       <button
                         type="button"
-                        className="qb"
                         title="Remove one"
                         disabled={r.owned_qty === 0}
                         onClick={() =>
@@ -153,10 +152,9 @@ export function RelicDrawer({
                       >
                         −
                       </button>
-                      <b>×{r.owned_qty}</b>
+                      <span className="qn">{r.owned_qty}</span>
                       <button
                         type="button"
-                        className="qb"
                         title="Add one"
                         onClick={() =>
                           setQty.mutate({
@@ -235,9 +233,8 @@ export function RelicDrawer({
               {d.drops.map((drop) => {
                 const chance = chanceAt(drop.chances);
                 return (
-                  <tr key={drop.reward_name} className={clsx((drop.wanted || drop.set) && "hot")}>
+                  <tr key={drop.reward_name}>
                     <td>
-                      <span className="cd-mark">{drop.set ? "◆" : drop.wanted ? "★" : ""}</span>
                       {drop.reward_slug ? (
                         <button
                           type="button"
@@ -252,16 +249,17 @@ export function RelicDrawer({
                         </span>
                       )}
                       {drop.rare ? <span className="itag rt-rare">Rare</span> : null}
+                      {drop.wanted && !drop.set ? <span className="itag hot">Wanted</span> : null}
                       {drop.set && drop.set_slug ? (
                         <button
                           type="button"
                           className="crk-setlink"
-                          title="Completes a one-away set — go to it"
+                          title="You need only this part"
                           onClick={() =>
                             onNavigate("sets", { focusSetSlug: drop.set_slug as string })
                           }
                         >
-                          Go to set
+                          Completes a set
                         </button>
                       ) : null}
                     </td>
@@ -269,7 +267,7 @@ export function RelicDrawer({
                     <td className="r num">{drop.plat != null ? `${fmt(drop.plat)}p` : "—"}</td>
                     <td className="r num ducat">{drop.ducats != null ? fmt(drop.ducats) : "—"}</td>
                     <td className={clsx("r num", drop.owned_qty === 0 && "muted")}>
-                      {drop.owned_qty > 0 ? `×${drop.owned_qty}` : "—"}
+                      {drop.owned_qty > 0 ? drop.owned_qty : "—"}
                     </td>
                   </tr>
                 );

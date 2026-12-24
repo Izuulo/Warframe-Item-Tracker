@@ -77,16 +77,14 @@ export const relativeDay = (iso: string): string => {
   return `${days}d ago`;
 };
 
-/** "synced Nm ago" from an ISO timestamp (or "never"). */
-export const syncedAgo = (iso: string | null): string => {
+/** How long ago an ISO timestamp was, in words ("5 min ago"), or "never". */
+export const ago = (iso: string | null | undefined): string => {
   if (!iso) return "never";
-  const secs = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (secs < 60) return "now";
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  return `${Math.floor(hrs / 24)}d`;
+  const min = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  return h < 48 ? `${h} h ago` : `${Math.floor(h / 24)} days ago`;
 };
 
 /** One-line outcome of a listings sync. A sync that matched nothing must never
