@@ -232,6 +232,17 @@ body.light {
   --t-axi: #7060a4;
   --t-req: #a45249;
   --t-omnia: #985c29;
+  --c-day: #80671e;
+  --c-night: #3a69b6;
+  --c-warm: #985c29;
+  --c-cold: #3a69b6;
+  --c-fass: #985c29;
+  --c-vome: #4d6b90;
+  --c-joy: #237943;
+  --c-anger: #a45249;
+  --c-envy: #3c6f67;
+  --c-sorrow: #3a69b6;
+  --c-fear: #6f57c4;
   --ducat: #7a6829;
   --plat: #486d8c;
   --aya: #456f7d;
