@@ -31,7 +31,7 @@ export function RefreshButton({ world }: { world: boolean }) {
 
   return (
     <>
-      {stale ? <span className="top-note">Prices from {ago(last)}</span> : null}
+      {stale ? <span className="top-note age">Prices from {ago(last)}</span> : null}
       <button
         type="button"
         className={clsx("icon-btn", busy && "spinning")}

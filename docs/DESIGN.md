@@ -70,6 +70,8 @@ A `light` palette with the same roles is optional.
   completely. "Add items" is a plain first row.
 - **Top row**: the screen's name, one search field, sync, refresh, notifications, window buttons.
   The search belongs to the screen it is on (`lib/searchSchemas.ts`).
+  It sits in the middle of the window and stays there when the sidebar or a panel opens. Where
+  there is no room, the price age goes first, then the search moves left, then it gets shorter.
 - **Right-hand panels** (`SidePanel.tsx`): attached to the window like the sidebar, with the same
   motion (`--slide`, `--ease`). The page makes room, and on a narrow window the panel covers it.
   Item, set, relic and arcane details all use it.
