@@ -6,21 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { keys, useNotifications } from "../hooks/queries";
 import * as api from "../lib/api";
-import { clsx } from "../lib/format";
+import { ago, clsx } from "../lib/format";
 import type { AppNotification } from "../lib/types";
 import { Icon } from "./Icon";
 import type { ScreenId } from "./Sidebar";
 
 type NavOpts = { loadSearchId?: number; settingsSection?: string };
-
-/** Compact "5m ago" relative time. */
-function ago(iso: string): string {
-  const s = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
-}
 
 export function NotificationCenter({
   onNavigate,
@@ -90,13 +81,13 @@ export function NotificationCenter({
     <div className="notif" ref={wrapRef}>
       <button
         type="button"
-        className={clsx("icon-btn", unread > 0 && "has-unread")}
-        title="Notifications"
+        className="icon-btn"
+        title={unread > 0 ? `Notifications (${unread} new)` : "Notifications"}
         aria-label={unread > 0 ? `Notifications (${unread} new)` : "Notifications"}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="bell" />
-        {unread > 0 ? <span className="notif-badge">{unread > 9 ? "9+" : unread}</span> : null}
+        {unread > 0 ? <span className="notif-dot" /> : null}
       </button>
       {open ? (
         <div className="notif-menu">
@@ -125,7 +116,7 @@ export function NotificationCenter({
                     title="Clear"
                     onClick={(e) => dismiss(e, n.id)}
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
               ))

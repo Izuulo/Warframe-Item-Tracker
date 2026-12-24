@@ -32,7 +32,7 @@ import {
   useWfmAccount,
   useWorldstate,
 } from "../../hooks/queries";
-import { clsx, fmt, fmtK, msUntil, nextUtc, pct, syncedAgo } from "../../lib/format";
+import { ago, clsx, fmt, fmtK, kindOf, msUntil, nextUtc, pct } from "../../lib/format";
 import { usePersistedJSON } from "../../lib/persist";
 import type { AppNotification, ResourceRow } from "../../lib/types";
 import { Countdown, TierBadge } from "../Countdown";
@@ -78,7 +78,6 @@ export interface WidgetProps {
 export interface WidgetDef {
   key: string;
   title: string;
-  icon: string;
   /** Header click target. */
   screen?: ScreenId;
   /** Grouping in the Add-widget checklist. */
@@ -100,22 +99,12 @@ interface Cell {
   tone?: string;
 }
 
-/** Colored delta pill: ▲ green / ▼ red, magnitude only (the arrow carries sign). */
-function DeltaChip({ delta }: { delta: number }) {
-  const up = delta >= 0;
-  return (
-    <span className={clsx("hw-chip", up ? "pos" : "neg")}>
-      {up ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}%
-    </span>
-  );
-}
-
 /** The size-adaptive body. Content scales with the tile and always fills it:
- *  - 1×1 → headline number (+ delta chip, + sparkline if any)
+ *  - 1×1 → headline number (+ delta, + sparkline if any)
  *  - 2×1 → headline + stat strip
  *  - 1×2 → headline + list
  *  - 2×2 → headline + stat strip + list
- *  Color is semantic: toned headline, delta chip, sparkline, tier-edged glyphs. */
+ *  Color is semantic: toned headline, delta, sparkline. */
 function WidgetBody({
   w,
   h,
@@ -161,7 +150,7 @@ function WidgetBody({
   if (error) {
     return (
       <div className="hw-b">
-        <div className="hw-msg">Couldn't load — retrying.</div>
+        <div className="hw-msg">Couldn't load. Trying again.</div>
       </div>
     );
   }
@@ -190,7 +179,7 @@ function WidgetBody({
             {big}
             {unit ? <span className="hw-u">{unit}</span> : null}
           </div>
-          {delta != null ? <DeltaChip delta={delta} /> : null}
+          {delta != null ? <span className={toneOf(delta)}>{pct(delta)}</span> : null}
         </div>
         {sub != null ? <div className="hw-sub">{sub}</div> : null}
       </div>
@@ -219,14 +208,13 @@ function WidgetBody({
   );
 }
 
-/** One preview row: tier glyph + name (+ sub) and a right-aligned value.
+/** One preview row: picture + name (+ sub) and a right-aligned value.
  *  Clickable only when it has somewhere to go — `onClick` wins, else a truthy
  *  slug + onOpen opens the item drawer; otherwise it renders as a static line
  *  (no button, no hover affordance). */
 function HwRow({
   slug,
   name,
-  plat,
   thumb,
   sub,
   right,
@@ -236,7 +224,6 @@ function HwRow({
 }: {
   slug?: string | null;
   name: string;
-  plat: number | null | undefined;
   thumb?: string | null;
   sub?: React.ReactNode;
   right: React.ReactNode;
@@ -247,7 +234,7 @@ function HwRow({
   const act = onClick ?? (slug && onOpen ? () => onOpen(slug) : undefined);
   const inner = (
     <>
-      <Glyph name={name} plat={plat} thumb={thumb} />
+      <Glyph thumb={thumb} />
       <span className="hw-row-i">
         <span className="hw-row-n">{name}</span>
         {sub != null ? <span className="hw-row-s">{sub}</span> : null}
@@ -299,11 +286,11 @@ function InventoryWidget({ w, h, focused, onOpen }: WidgetProps) {
       big={`~${fmtK(summary?.realizable_plat)}`}
       unit="p"
       delta={summary?.portfolio_7d}
-      sub={`${fmt(summary?.distinct_count)} items · ${fmt(summary?.full_set_count)} sets`}
+      sub={`${fmt(summary?.distinct_count)} items, ${fmt(summary?.full_set_count)} full sets`}
       cells={[
-        { k: "Ceiling", v: `${fmtK(summary?.total_plat)}p` },
+        { k: "At most", v: `${fmtK(summary?.total_plat)}p` },
         {
-          k: "7d",
+          k: "7 days",
           v: summary?.portfolio_7d == null ? "—" : pct(summary.portfolio_7d),
           tone: toneOf(summary?.portfolio_7d),
         },
@@ -314,9 +301,8 @@ function InventoryWidget({ w, h, focused, onOpen }: WidgetProps) {
           key={r.slug}
           slug={r.slug}
           name={r.display_name}
-          plat={r.median_plat}
           thumb={r.thumbnail_url}
-          sub={r.part_type}
+          sub={kindOf(r.part_type)}
           right={`${fmt(r.realizable_plat)}p`}
           onOpen={onOpen}
         />
@@ -348,9 +334,8 @@ function MoversWidget({ w, h, focused, onOpen }: WidgetProps) {
       loading={inv.isLoading}
       error={inv.isError && !inv.data}
       big={fmt(movers.length)}
-      delta={lead?.delta_7d}
       spark={lead?.spark}
-      sub="movers · 7d"
+      sub="Big moves in 7 days"
       empty={!inv.isLoading && movers.length === 0 ? "No notable moves this week." : undefined}
       cells={[
         { k: "Up", v: fmt(up), tone: "pos" },
@@ -362,7 +347,6 @@ function MoversWidget({ w, h, focused, onOpen }: WidgetProps) {
           key={r.slug}
           slug={r.slug}
           name={r.display_name}
-          plat={r.median_plat}
           thumb={r.thumbnail_url}
           sub={`${fmt(r.median_plat)}p`}
           right={pct(r.delta_7d ?? 0)}
@@ -406,7 +390,7 @@ function RelicsWidget({ w, h, focused, onNavigate }: WidgetProps) {
       error={browser.isError && !browser.data}
       big={`~${fmtK(totalEv)}`}
       unit="p"
-      sub={`${fmt(totalQty)} relics · expected`}
+      sub={`Expected from ${fmt(totalQty)} relics`}
       empty={!loading && owned.length === 0 ? "No relics tracked yet." : undefined}
       cells={[
         { k: "Relics", v: fmt(totalQty) },
@@ -417,7 +401,6 @@ function RelicsWidget({ w, h, focused, onNavigate }: WidgetProps) {
         <HwRow
           key={`${r.tier}-${r.relic_name}`}
           name={r.display_name}
-          plat={r.ev_plat}
           sub={`×${r.qty}`}
           right={`${fmt(r.ev_plat)}p`}
           onClick={() => onNavigate("relics")}
@@ -445,7 +428,7 @@ function ArcanesWidget({ w, h, focused, onOpen }: WidgetProps) {
       loading={isLoading}
       error={isError && !data}
       big={fmt(s?.owned_count)}
-      sub="arcanes owned"
+      sub="Arcanes owned"
       empty={!isLoading && (s?.owned_count ?? 0) === 0 ? "No arcanes owned." : undefined}
       cells={[
         { k: "Sell", v: `${fmtK(s?.sell_plat)}p` },
@@ -457,7 +440,6 @@ function ArcanesWidget({ w, h, focused, onOpen }: WidgetProps) {
           key={a.slug}
           slug={a.slug}
           name={a.display_name}
-          plat={a.plat}
           thumb={a.thumbnail_url}
           sub={a.rarity ?? undefined}
           right={a.verdict === "dissolve" ? "dissolve" : `${fmt(a.plat)}p`}
@@ -489,11 +471,11 @@ function DucatsWidget({ w, h, focused, onOpen }: WidgetProps) {
       error={isError && !data}
       big={fmtK(totalDucats)}
       unit="d"
-      sub={`${fmt(rows.length)} convertible parts`}
+      sub={`${fmt(rows.length)} parts to trade in`}
       empty={!isLoading && rows.length === 0 ? "Nothing to convert." : undefined}
       cells={[
         { k: "Ducats", v: fmtK(totalDucats) },
-        { k: "≥10 d/p", v: fmt(highDp) },
+        { k: "Over 10 per plat", v: fmt(highDp) },
         { k: "Parts", v: fmt(rows.length) },
       ]}
       rows={top.map((r) => (
@@ -501,9 +483,8 @@ function DucatsWidget({ w, h, focused, onOpen }: WidgetProps) {
           key={r.slug}
           slug={r.slug}
           name={r.display_name}
-          plat={r.median_plat}
           thumb={r.thumbnail_url}
-          sub={`×${r.qty} · ${fmt(r.ducats)}d`}
+          sub={`×${r.qty}, ${fmt(r.ducats)} ducats`}
           right={`${fmt(r.ducats * r.qty)}d`}
           onOpen={onOpen}
         />
@@ -525,7 +506,7 @@ function SetsWidget({ w, h, focused, onOpen }: WidgetProps) {
       loading={isLoading}
       error={isError && !data}
       big={`${fmt(complete)}/${fmt(sets.length)}`}
-      sub="sets complete"
+      sub="Sets complete"
       empty={!isLoading && sets.length === 0 ? "No sets tracked." : undefined}
       cells={[
         { k: "Sets", v: fmt(sets.length) },
@@ -539,8 +520,7 @@ function SetsWidget({ w, h, focused, onOpen }: WidgetProps) {
             key={s.set_slug}
             slug={missing?.slug}
             name={s.set_name}
-            plat={s.set_value}
-            sub={missing ? `missing ${missing.part_name}` : "one part away"}
+            sub={missing ? `Missing ${missing.part_name}` : "One part away"}
             right={`+${fmt(s.missing_value)}p`}
             onOpen={missing?.slug ? onOpen : undefined}
           />
@@ -568,7 +548,7 @@ function WatchlistWidget({ w, h, focused, onOpen }: WidgetProps) {
       error={isError && !data}
       big={fmt(hits.length)}
       bigTone={hits.length > 0 ? "pos" : undefined}
-      sub={`at target · ${fmt(watch.length)} watching`}
+      sub={`At target, of ${fmt(watch.length)} watched`}
       empty={!isLoading && watch.length === 0 ? "Watchlist is empty." : undefined}
       cells={[
         { k: "Watching", v: fmt(watch.length) },
@@ -582,9 +562,8 @@ function WatchlistWidget({ w, h, focused, onOpen }: WidgetProps) {
             key={r.slug}
             slug={r.slug}
             name={r.display_name}
-            plat={r.median_plat}
             thumb={r.thumbnail_url}
-            sub={`target ${fmt(r.target_plat)}p`}
+            sub={`Target ${fmt(r.target_plat)}p`}
             right={`${fmt(r.median_plat)}p`}
             tone="pos"
             onOpen={onOpen}
@@ -618,7 +597,7 @@ function BuyListWidget({ w, h, focused, onOpen }: WidgetProps) {
       error={isError && !data}
       big={`${fmtK(cost)}`}
       unit="p"
-      sub={`${fmt(rows.length)} items · ${fmt(units)} units`}
+      sub={`${fmt(rows.length)} items, ${fmt(units)} units`}
       empty={!isLoading && rows.length === 0 ? "Buy list is empty." : undefined}
       cells={[
         { k: "Items", v: fmt(rows.length) },
@@ -634,9 +613,8 @@ function BuyListWidget({ w, h, focused, onOpen }: WidgetProps) {
           key={r.slug}
           slug={r.slug}
           name={r.display_name}
-          plat={r.median_plat}
           thumb={r.thumbnail_url}
-          sub={`×${r.buy_qty} · ${fmt(r.median_plat)}p`}
+          sub={`${fmt(r.buy_qty)} at ${fmt(r.median_plat)}p`}
           right={`${fmt((r.median_plat ?? 0) * r.buy_qty)}p`}
           onOpen={onOpen}
         />
@@ -677,11 +655,11 @@ function ListingsWidget({ w, h, focused, onOpen }: WidgetProps) {
       error={listings.isError && !listings.data}
       stale={listings.isError && !!listings.data}
       big={fmt(rows.length)}
-      sub={connected ? `${acct?.status ?? "listed"} · ${fmtK(listed)}p listed` : "not connected"}
+      sub={connected ? `Listings worth ${fmtK(listed)}p` : "Not connected"}
       empty={empty}
       cells={[
         { k: "Listed", v: `${fmtK(listed)}p` },
-        { k: "Over mkt", v: fmt(over.length), tone: over.length ? "neg" : undefined },
+        { k: "Over market", v: fmt(over.length), tone: over.length ? "neg" : undefined },
         { k: "Status", v: acct?.status ?? "—" },
       ]}
       rows={over
@@ -691,9 +669,8 @@ function ListingsWidget({ w, h, focused, onOpen }: WidgetProps) {
             key={l.order_id}
             slug={l.slug}
             name={l.display_name}
-            plat={l.your_price}
             thumb={l.thumbnail_url}
-            sub={`yours ${fmt(l.your_price)}p · mkt ${fmt(l.market_low)}p`}
+            sub={`Yours ${fmt(l.your_price)}p, market ${fmt(l.market_low)}p`}
             right={`+${fmt(l.your_price! - l.market_low!)}p`}
             tone="neg"
             onOpen={onOpen}
@@ -726,12 +703,12 @@ function SoldWidget({ w, h, focused, onOpen }: WidgetProps) {
       big={fmtK(earned7)}
       unit="p"
       bigTone={earned7 > 0 ? "pos" : undefined}
-      sub="earned · 7d"
+      sub="Earned in 7 days"
       spark={earned30 > 0 ? spark : undefined}
       empty={!isLoading && sales.length === 0 ? "No sales recorded yet." : undefined}
       cells={[
-        { k: "7d", v: `${fmtK(earned7)}p`, tone: earned7 ? "pos" : undefined },
-        { k: "30d", v: `${fmtK(earned30)}p` },
+        { k: "7 days", v: `${fmtK(earned7)}p`, tone: earned7 ? "pos" : undefined },
+        { k: "30 days", v: `${fmtK(earned30)}p` },
         { k: "Units", v: fmt(units) },
       ]}
       rows={sales
@@ -741,7 +718,6 @@ function SoldWidget({ w, h, focused, onOpen }: WidgetProps) {
             key={s.id}
             slug={s.slug}
             name={s.display_name}
-            plat={s.plat_per_unit}
             thumb={s.thumbnail_url}
             sub={`×${s.qty}`}
             right={`${fmt((s.plat_per_unit ?? 0) * s.qty)}p`}
@@ -769,20 +745,19 @@ function MarketPulseWidget({ w, h, focused, onOpen }: WidgetProps) {
       big={trends ? pct(trends.index_change) : "—"}
       bigTone={up ? "pos" : "neg"}
       spark={trends?.index_spark}
-      sub="market index · 30d"
+      sub="All prices, 30 days"
       cells={[
-        { k: "Advancing", v: fmt(trends?.advancing), tone: "pos" },
-        { k: "Declining", v: fmt(trends?.declining), tone: "neg" },
-        { k: "Sell sig", v: fmt(trends?.sell_signal_count) },
+        { k: "Rising", v: fmt(trends?.advancing), tone: "pos" },
+        { k: "Falling", v: fmt(trends?.declining), tone: "neg" },
+        { k: "Good to sell", v: fmt(trends?.sell_signal_count) },
       ]}
       rows={hot.map((r) => (
         <HwRow
           key={r.slug}
           slug={r.slug}
           name={r.display_name}
-          plat={r.median_plat}
           thumb={r.thumbnail_url}
-          sub={r.part_type}
+          sub={kindOf(r.part_type)}
           right={pct(r.delta)}
           tone={toneOf(r.delta)}
           onOpen={onOpen}
@@ -844,9 +819,8 @@ function MarketSearchWidget({ h, focused, onOpen }: WidgetProps) {
             <HwRow
               slug={r.slug}
               name={r.display_name}
-              plat={r.median_plat}
               thumb={r.thumbnail_url}
-              sub={r.part_type}
+              sub={kindOf(r.part_type)}
               right={r.median_plat == null ? "—" : `${fmt(r.median_plat)}p`}
               onOpen={pick}
             />
@@ -871,9 +845,8 @@ function MarketSearchWidget({ h, focused, onOpen }: WidgetProps) {
             key={r.slug}
             slug={r.slug}
             name={r.display_name}
-            plat={r.median_plat}
             thumb={r.thumbnail_url}
-            sub={r.part_type}
+            sub={kindOf(r.part_type)}
             right={r.median_plat == null ? "—" : `${fmt(r.median_plat)}p`}
             onOpen={(slug) => {
               remember(r);
@@ -937,7 +910,7 @@ function RotationWidget({ w, h, focused }: WidgetProps) {
       stale={isError && !!ws}
       empty={!isLoading && !isError && !ws ? "Worldstate unavailable." : undefined}
       big={fmt(fissures.length)}
-      sub="fissures live"
+      sub="Fissures"
       cells={[
         { k: "Cascade", v: cascade ? "Live" : "—", tone: cascade ? "pos" : undefined },
         {
@@ -964,7 +937,7 @@ function ArbitrationWidget({ w, h, focused }: WidgetProps) {
       stale={isError && !!ws}
       big={cur ? (cur.tier ?? "—") : "—"}
       bigTone={cur?.tier ? `g-${cur.tier.toLowerCase()}` : undefined}
-      sub={cur ? cur.mission_type : "no live arbitration"}
+      sub={cur ? cur.mission_type : "No arbitration right now"}
       empty={!isLoading && !block ? "Schedule unavailable." : undefined}
       cells={
         cur
@@ -1007,7 +980,7 @@ function AccountWidget({ w, h, focused }: WidgetProps) {
       loading={isLoading}
       error={isError && !data}
       big={p?.has_data ? `MR ${fmt(p.mastery_rank)}` : "—"}
-      sub={p?.has_data ? `scanned ${syncedAgo(p.scanned_at)} ago` : "scan to populate"}
+      sub={p?.has_data ? `Scanned ${ago(p.scanned_at)}` : "Scan the game to fill this in"}
       empty={!isLoading && !p?.has_data ? "No profile scan yet." : undefined}
       cells={[
         { k: "Platinum", v: fmtK(p?.platinum) },
@@ -1042,7 +1015,7 @@ function ResourcesWidget({ w, h, focused, onOpen }: WidgetProps) {
       loading={isLoading}
       error={isError && !data}
       big={fmt(picks.length)}
-      sub={usingPins ? "pinned resources" : "top stacks · pin in Account"}
+      sub={usingPins ? "Pinned resources" : "Biggest stacks (pin some in Account)"}
       empty={!isLoading && rows.length === 0 ? "No scan yet — scan your account." : undefined}
       cells={picks.slice(0, 3).map((r) => ({ k: r.display_name, v: fmtK(r.count) }))}
       rows={picks
@@ -1052,7 +1025,6 @@ function ResourcesWidget({ w, h, focused, onOpen }: WidgetProps) {
             key={r.unique_name}
             slug={r.slug}
             name={r.display_name}
-            plat={null}
             thumb={r.icon_url}
             sub={r.kind}
             right={fmtK(r.count)}
@@ -1088,9 +1060,8 @@ function DoNextWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
         key={`h-${r.slug}`}
         slug={r.slug}
         name={r.display_name}
-        plat={r.median_plat}
         thumb={r.thumbnail_url}
-        sub="at buy target"
+        sub="At your buy target"
         right={`${fmt(r.median_plat)}p`}
         tone="pos"
         onOpen={onOpen}
@@ -1103,9 +1074,8 @@ function DoNextWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
         key={`o-${l.order_id}`}
         slug={l.slug}
         name={l.display_name}
-        plat={l.your_price}
         thumb={l.thumbnail_url}
-        sub="listing over market"
+        sub="Your listing is over market"
         right={`+${fmt(l.your_price! - l.market_low!)}p`}
         tone="neg"
         onOpen={onOpen}
@@ -1118,8 +1088,7 @@ function DoNextWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
       <HwRow
         key={`s-${s.set_slug}`}
         name={s.set_name}
-        plat={s.set_value}
-        sub={missing ? `need ${missing.part_name}` : "one part away"}
+        sub={missing ? `Needs ${missing.part_name}` : "One part away"}
         right={`+${fmt(s.missing_value)}p`}
         onClick={missing?.slug ? () => onOpen(missing.slug) : () => onNavigate("sets")}
       />,
@@ -1134,10 +1103,10 @@ function DoNextWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
       loading={loading}
       big={fmt(total)}
       bigTone={total > 0 ? "hot" : undefined}
-      sub={total === 0 ? "all clear" : "actionable now"}
+      sub={total === 0 ? "All clear" : "Things to act on"}
       cells={[
         { k: "At target", v: fmt(hits.length), tone: hits.length ? "pos" : undefined },
-        { k: "Over mkt", v: fmt(over.length), tone: over.length ? "neg" : undefined },
+        { k: "Over market", v: fmt(over.length), tone: over.length ? "neg" : undefined },
         { k: "One away", v: fmt(oneAway.length) },
       ]}
       rows={rows}
@@ -1169,7 +1138,7 @@ function WantedNowWidget({ w, h, focused, onOpen }: WidgetProps) {
       error={isError && !data}
       big={fmt(rows.length)}
       bigTone={rows.length > 0 ? "pos" : undefined}
-      sub="farmable now"
+      sub="Farmable now"
       empty={!isLoading && rows.length === 0 ? "Nothing farmable right now." : undefined}
       cells={[
         { k: "Wanted", v: fmt(rows.length), tone: rows.length ? "pos" : undefined },
@@ -1183,7 +1152,6 @@ function WantedNowWidget({ w, h, focused, onOpen }: WidgetProps) {
             key={`${r.slug}-${r.source_label}`}
             slug={r.slug}
             name={r.display_name}
-            plat={null}
             sub={r.source_label}
             right={r.eta ? <Countdown iso={r.eta} /> : "open"}
             onOpen={onOpen}
@@ -1216,12 +1184,12 @@ function AlertsWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
       error={isError && !data}
       big={fmt(unread)}
       bigTone={unread > 0 ? "hot" : undefined}
-      sub="unread alerts"
+      sub="Unread"
       empty={!isLoading && items.length === 0 ? "No alerts." : undefined}
       cells={[
         { k: "Unread", v: fmt(unread), tone: unread ? "hot" : undefined },
         { k: "Total", v: fmt(items.length) },
-        { k: "Latest", v: items[0] ? `${syncedAgo(items[0].created_at)} ago` : "—" },
+        { k: "Latest", v: items[0] ? `${ago(items[0].created_at)}` : "—" },
       ]}
       rows={items
         .slice(0, ROW_POOL)
@@ -1229,9 +1197,8 @@ function AlertsWidget({ w, h, focused, onOpen, onNavigate }: WidgetProps) {
           <HwRow
             key={n.id}
             name={n.title}
-            plat={null}
             sub={n.body}
-            right={syncedAgo(n.created_at)}
+            right={ago(n.created_at)}
             tone={n.read_at == null ? "hot" : undefined}
             onClick={
               n.nav_slug
@@ -1262,12 +1229,12 @@ function ListNextWidget({ w, h, focused, onOpen }: WidgetProps) {
       loading={isLoading}
       error={isError && !data}
       big={fmt(recs.length)}
-      sub="worth listing"
+      sub="Worth listing"
       empty={!isLoading && recs.length === 0 ? "Nothing worth listing." : undefined}
       cells={[
         { k: "Candidates", v: fmt(recs.length) },
         { k: "Top price", v: recs[0] ? `${fmt(recs[0].suggested_price)}p` : "—" },
-        { k: "Est value", v: `${fmtK(estValue)}p` },
+        { k: "Worth", v: `${fmtK(estValue)}p` },
       ]}
       rows={recs
         .slice(0, ROW_POOL)
@@ -1276,9 +1243,8 @@ function ListNextWidget({ w, h, focused, onOpen }: WidgetProps) {
             key={r.slug}
             slug={r.slug}
             name={r.display_name}
-            plat={r.median_plat}
             thumb={r.thumbnail_url}
-            sub={`vol ${r.avg_daily_volume.toFixed(1)}/d`}
+            sub={`${r.avg_daily_volume.toFixed(1)} sold a day`}
             right={`${fmt(r.suggested_price)}p`}
             onOpen={onOpen}
           />
@@ -1331,7 +1297,7 @@ function VendorPicksWidget({ w, h, focused, onOpen }: WidgetProps) {
       loading={isLoading}
       error={isError && !data}
       big={fmt(picks.length)}
-      sub={active.length ? active.map((p) => p.name).join(" · ") : "no vendors in town"}
+      sub={active.length ? active.map((p) => p.name).join(", ") : "No vendors in town"}
       empty={
         !isLoading
           ? active.length === 0
@@ -1350,9 +1316,8 @@ function VendorPicksWidget({ w, h, focused, onOpen }: WidgetProps) {
           key={`${r.vendor}-${r.item_ref}`}
           slug={r.tradeable ? r.slug : null}
           name={r.item}
-          plat={r.median_plat}
           thumb={r.thumbnail_url}
-          sub={`${r.vendor} · ${r.cost != null ? fmt(r.cost) : "—"} ${VENDOR_CUR[r.currency] ?? ""}`}
+          sub={`${r.vendor}, ${r.cost != null ? fmt(r.cost) : "—"} ${VENDOR_CUR[r.currency] ?? ""}`}
           right={`${fmt(r.median_plat)}p`}
           onOpen={onOpen}
         />
@@ -1385,7 +1350,7 @@ function CategoryHeatWidget({ w, h, focused }: WidgetProps) {
       big={lead ? lead.category : "—"}
       bigTone={toneOf(lead?.avg_delta)}
       delta={lead?.avg_delta}
-      sub="strongest category · 30d"
+      sub="Strongest category, 30 days"
       empty={!isLoading && heat.length === 0 ? "No market data yet." : undefined}
       cells={heat.slice(0, 4).map((c) => ({
         k: c.category,
@@ -1396,7 +1361,6 @@ function CategoryHeatWidget({ w, h, focused }: WidgetProps) {
         <HwRow
           key={c.category}
           name={c.category}
-          plat={null}
           sub={`${fmt(c.count)} items`}
           right={pct(c.avg_delta)}
           tone={toneOf(c.avg_delta)}
@@ -1426,7 +1390,7 @@ function RivenWatchesWidget({ w, h, focused, onNavigate }: WidgetProps) {
       error={isError && !data}
       big={fmt(watching)}
       bigTone={watching > 0 ? "pos" : undefined}
-      sub="riven watches"
+      sub="Riven watches"
       empty={!isLoading && searches.length === 0 ? "No saved riven searches." : undefined}
       cells={[
         { k: "Watching", v: fmt(watching), tone: watching ? "pos" : undefined },
@@ -1438,7 +1402,6 @@ function RivenWatchesWidget({ w, h, focused, onNavigate }: WidgetProps) {
           <HwRow
             key={s.id}
             name={s.label}
-            plat={null}
             sub={s.weapon}
             right={s.notify ? "watching" : "saved"}
             tone={s.notify ? "pos" : undefined}
@@ -1457,7 +1420,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "do-next",
     title: "Do next",
-    icon: "rows",
     group: "Overview",
     default: { w: 2, h: 2 },
     min: { w: 2, h: 1 },
@@ -1466,7 +1428,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "inventory",
     title: "Portfolio",
-    icon: "inventory",
     screen: "inventory",
     group: "Overview",
     default: { w: 2, h: 2 },
@@ -1475,7 +1436,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "movers",
     title: "Your movers",
-    icon: "trends",
     screen: "inventory",
     group: "Overview",
     default: { w: 2, h: 2 },
@@ -1484,7 +1444,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "sold",
     title: "Sold",
-    icon: "sold",
     screen: "sold",
     group: "Overview",
     default: { w: 1, h: 1 },
@@ -1493,7 +1452,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "sets",
     title: "Sets",
-    icon: "sets",
     screen: "sets",
     group: "Portfolio",
     default: { w: 1, h: 2 },
@@ -1502,7 +1460,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "relics",
     title: "Relics",
-    icon: "box",
     screen: "relics",
     group: "Portfolio",
     default: { w: 1, h: 2 },
@@ -1511,7 +1468,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "arcanes",
     title: "Arcanes",
-    icon: "arcane",
     screen: "arcanes",
     group: "Portfolio",
     default: { w: 1, h: 1 },
@@ -1520,7 +1476,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "ducats",
     title: "Ducats",
-    icon: "coin",
     screen: "ducats",
     group: "Portfolio",
     default: { w: 1, h: 1 },
@@ -1529,7 +1484,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "resources",
     title: "Resources",
-    icon: "inventory",
     screen: "account",
     group: "Portfolio",
     default: { w: 1, h: 2 },
@@ -1538,7 +1492,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "watchlist",
     title: "Watchlist",
-    icon: "watchlist",
     screen: "watchlist",
     group: "Planning",
     default: { w: 1, h: 2 },
@@ -1547,7 +1500,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "buy",
     title: "Buy list",
-    icon: "buy",
     screen: "buy",
     group: "Planning",
     default: { w: 1, h: 1 },
@@ -1556,7 +1508,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "listings",
     title: "Listings",
-    icon: "tag",
     screen: "listings",
     group: "Trading",
     default: { w: 2, h: 2 },
@@ -1565,7 +1516,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "market-pulse",
     title: "Market",
-    icon: "trends",
     screen: "trends",
     group: "Trading",
     default: { w: 2, h: 2 },
@@ -1574,7 +1524,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "market-search",
     title: "Market search",
-    icon: "search",
     screen: "market",
     group: "Trading",
     default: { w: 2, h: 2 },
@@ -1584,7 +1533,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "rotation",
     title: "World state",
-    icon: "timer",
     screen: "rotation",
     group: "World",
     default: { w: 2, h: 1 },
@@ -1593,7 +1541,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "arbitration",
     title: "Arbitration",
-    icon: "timer",
     screen: "rotation",
     group: "World",
     default: { w: 1, h: 2 },
@@ -1602,7 +1549,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "account",
     title: "Account",
-    icon: "user",
     screen: "account",
     group: "Overview",
     default: { w: 1, h: 1 },
@@ -1611,7 +1557,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "alerts",
     title: "Alerts",
-    icon: "bell",
     group: "Overview",
     default: { w: 1, h: 2 },
     Render: AlertsWidget,
@@ -1619,7 +1564,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "wanted-now",
     title: "Farm now",
-    icon: "timer",
     screen: "rotation",
     group: "Planning",
     default: { w: 1, h: 2 },
@@ -1628,7 +1572,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "list-next",
     title: "List next",
-    icon: "tag",
     screen: "listings",
     group: "Trading",
     default: { w: 1, h: 2 },
@@ -1637,7 +1580,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "vendor-picks",
     title: "Vendor picks",
-    icon: "coin",
     screen: "vendors",
     group: "World",
     default: { w: 1, h: 2 },
@@ -1646,7 +1588,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "category-heat",
     title: "Category heat",
-    icon: "chips",
     screen: "trends",
     group: "Trading",
     default: { w: 2, h: 1 },
@@ -1656,7 +1597,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     key: "riven-watches",
     title: "Riven watches",
-    icon: "bookmark",
     screen: "rivens",
     group: "Trading",
     default: { w: 1, h: 1 },

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import type { ScreenId } from "../components/Sidebar";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
@@ -12,7 +13,7 @@ import {
   useSetBuyQty,
 } from "../hooks/queries";
 import { useColumnSort, usePaged } from "../hooks/useTable";
-import { fmt, lineTotal, relativeDay } from "../lib/format";
+import { fmt, kindOf, lineTotal, relativeDay } from "../lib/format";
 import { usePersisted } from "../lib/persist";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
@@ -110,21 +111,27 @@ export function BuyList({
       <div className="statband">
         <StatBox k="Items" v={fmt(stats.items)} />
         <StatBox k="Units" v={fmt(stats.units)} />
-        <StatBox k="Total cost" v={fmt(stats.total)} unit="p" />
         <StatBox
-          k="Remaining budget"
-          v={fmt(stats.remaining)}
+          k="Total cost"
+          v={fmt(stats.total)}
           unit="p"
-          dcls={stats.remaining < 0 ? "neg" : "muted"}
+          d={fit.active ? `${Math.round(spendPct * 100)}% of budget` : undefined}
         />
         <StatBox
-          k="Fits budget"
+          k={stats.remaining < 0 ? "Over budget" : "Left to spend"}
+          v={
+            <span className={stats.remaining < 0 ? "neg" : undefined}>{fmt(stats.remaining)}</span>
+          }
+          unit="p"
+        />
+        <StatBox
+          k="Within budget"
           v={fit.active ? fmt(fit.fitsCount) : "—"}
           unit={fit.active ? "items" : undefined}
         />
       </div>
 
-      <div className="mkt-filters">
+      <div className="tools">
         <Chip active={falling === "1"} onClick={() => setFalling(falling === "1" ? "0" : "1")}>
           Trending down
         </Chip>
@@ -134,47 +141,42 @@ export function BuyList({
         <Chip active={vaulted === "1"} onClick={() => setVaulted(vaulted === "1" ? "0" : "1")}>
           Vaulted
         </Chip>
+        <span className="sp" />
+        <label className="mkt-field">
+          Budget
+          <input
+            className="lf-qty"
+            type="number"
+            value={budgetInput}
+            onChange={(e) => setBudgetInput(e.target.value)}
+            onBlur={commitBudget}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                commitBudget();
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+            placeholder="0"
+          />
+          p
+        </label>
       </div>
 
-      <div className="tpanel">
-        <div className="tpanel-h">
-          <h3>Buy list</h3>
-          <span className="sp" style={{ flex: 1 }} />
-          <label className="budget">
-            <span className="lbl">Budget</span>
-            <input
-              type="number"
-              value={budgetInput}
-              onChange={(e) => setBudgetInput(e.target.value)}
-              onBlur={commitBudget}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  commitBudget();
-                  (e.target as HTMLInputElement).blur();
-                }
-              }}
-              placeholder="0"
-            />
-            <span className="u">p</span>
-          </label>
+      {fit.active ? (
+        <div className={`budget-bar ${spendLevel}`}>
+          <div style={{ width: `${Math.min(spendPct, 1) * 100}%` }} />
         </div>
-        {fit.active ? (
-          <div className={`budget-bar ${spendLevel}`}>
-            <div className="budget-bar-fill" style={{ width: `${Math.min(spendPct, 1) * 100}%` }} />
-            <span className="budget-bar-label">
-              {fmt(stats.total)} / {fmt(budgetVal)}p ({Math.round(spendPct * 100)}%)
-            </span>
-          </div>
-        ) : null}
+      ) : null}
+      <div className="tpanel">
         <table className="dtable">
           <thead>
             <tr>
               <SortTh<BuyCol> label="Item" col="name" sort={sort} onSort={cycle} />
-              <SortTh<BuyCol> label="Unit price" col="unit" sort={sort} onSort={cycle} right />
+              <SortTh<BuyCol> label="Price" col="unit" sort={sort} onSort={cycle} right />
               <SortTh<BuyCol> label="Qty" col="qty" sort={sort} onSort={cycle} right />
-              <SortTh<BuyCol> label="Line total" col="total" sort={sort} onSort={cycle} right />
+              <SortTh<BuyCol> label="Total" col="total" sort={sort} onSort={cycle} right />
               <SortTh<BuyCol> label="Added" col="added" sort={sort} onSort={cycle} right />
-              <th className="r">Actions</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -183,7 +185,7 @@ export function BuyList({
                 span={6}
                 loading={isLoading}
                 error={isError}
-                emptyText="Buy list is empty — add from Sets, Watchlist, or the Drawer."
+                emptyText="Nothing to buy yet. Open an item or a set and press Add to buy list."
               />
             ) : (
               visible.map((r) => (
@@ -195,9 +197,8 @@ export function BuyList({
                   <td>
                     <ItemName
                       name={r.display_name}
-                      plat={r.median_plat}
                       thumb={r.thumbnail_url}
-                      sub={r.part_type}
+                      sub={kindOf(r.part_type, r.category)}
                       tags={
                         <ItemTags
                           trend={r.trend}
@@ -213,7 +214,7 @@ export function BuyList({
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
-                    <span className="qstep" style={{ display: "inline-flex" }}>
+                    <span className="qstep">
                       <button
                         type="button"
                         onClick={() => setQty.mutate({ slug: r.slug, qty: r.buy_qty - 1 })}
@@ -232,27 +233,32 @@ export function BuyList({
                   <td className="r">{fmt(buyTotal(r))}p</td>
                   <td className="r muted">{relativeDay(r.added_at)}</td>
                   <td
-                    className="r"
+                    className="r mkt-add"
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
                       className="btn sm"
-                      title="View this item in the Market screen"
+                      title="See who sells it"
                       onClick={() => onNavigate("market", { marketSlug: r.slug })}
                     >
                       Market
-                    </button>{" "}
+                    </button>
                     <button
                       type="button"
                       className="btn sm"
                       onClick={() => purchase.mutate(r.slug)}
                     >
                       Bought
-                    </button>{" "}
-                    <button type="button" className="rm" onClick={() => remove.mutate(r.slug)}>
-                      ✕
+                    </button>
+                    <button
+                      type="button"
+                      className="rm"
+                      title="Remove"
+                      onClick={() => remove.mutate(r.slug)}
+                    >
+                      <Icon name="close" />
                     </button>
                   </td>
                 </tr>
@@ -262,7 +268,7 @@ export function BuyList({
         </table>
         {hasMore ? (
           <button type="button" className="btn load-more" onClick={more}>
-            Showing {shown} of {fmt(total)} — load more
+            Show more ({shown} of {fmt(total)})
           </button>
         ) : null}
       </div>

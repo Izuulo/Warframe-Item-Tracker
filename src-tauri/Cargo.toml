@@ -63,6 +63,7 @@ xcap = { version = "0.9", optional = true }
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 gdk = "0.18"
+notify = "8.2" # wallpaper_colors: follow the theming tool's color file
 
 # Windows: game-inventory memory scan (gamescan/memory_windows.rs, process_windows.rs).
 # Pure-Rust bindings — no extra SDK needed to `cargo check` the target from other hosts.

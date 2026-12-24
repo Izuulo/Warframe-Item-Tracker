@@ -1,12 +1,12 @@
 // Compact toolbar dropdown — shared by the Inventory Category / Sort / View
-// selectors. Button shows [icon] [current label] ▾; opens a menu of options with a
-// ✓ on the active one; closes on outside click or select. (Spec §4.6.)
+// selectors. The button shows the current label; it opens a menu of options with a
+// check on the active one and closes on outside click or select.
 import { useEffect, useState } from "react";
 import { clsx } from "../lib/format";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
 /** Option tuple: [value, label, optionalIconName]. */
-export type DropdownOption = readonly [string, string, string?];
+export type DropdownOption = readonly [string, string, IconName?];
 
 export function Dropdown({
   icon,
@@ -15,13 +15,15 @@ export function Dropdown({
   onChange,
   align = "left",
   title,
+  disabled,
 }: {
-  icon?: string;
+  icon?: IconName;
   value: string;
   options: readonly DropdownOption[];
   onChange: (value: string) => void;
   align?: "left" | "right";
   title?: string;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -43,14 +45,16 @@ export function Dropdown({
         type="button"
         className="viewbtn"
         title={title}
+        disabled={disabled}
+        aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
           setOpen((o) => !o);
         }}
       >
         {btnIcon ? <Icon name={btnIcon} /> : null}
-        <b>{cur[1]}</b>
-        <span className="cv">▾</span>
+        {cur[1]}
+        <Icon name="chevron-down" />
       </button>
       {open ? (
         <div className={clsx("viewmenu", align === "right" && "r")}>
@@ -67,7 +71,7 @@ export function Dropdown({
             >
               {ic ? <Icon name={ic} /> : null}
               <span>{label}</span>
-              {k === value ? <span className="ck">✓</span> : null}
+              {k === value ? <Icon name="check" /> : null}
             </button>
           ))}
         </div>

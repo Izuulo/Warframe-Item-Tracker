@@ -1,9 +1,10 @@
 import { useMemo } from "react";
+import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useAddToBuyList, useListedSlugs, useRemoveWatch, useWatchlist } from "../hooks/queries";
 import { useColumnSort, usePaged } from "../hooks/useTable";
-import { atTarget, clsx, fmt, pct, relativeDay } from "../lib/format";
+import { atTarget, clsx, fmt, kindOf, pct, relativeDay } from "../lib/format";
 import { usePersisted } from "../lib/persist";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
@@ -11,7 +12,7 @@ import { watchlistSchema } from "../lib/searchSchemas";
 import type { WatchRow } from "../lib/types";
 
 // Gap from target as a fraction (how far the price still has to fall). null when
-// unknown; used both for the status badge and the gap-aware default ordering.
+// unknown; used both for the status and the gap-aware default ordering.
 const gapFrac = (r: WatchRow): number | null =>
   r.target_plat != null && r.median_plat != null && r.target_plat > 0
     ? (r.median_plat - r.target_plat) / r.target_plat
@@ -73,12 +74,12 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
     <>
       <div className="statband">
         <StatBox k="Watching" v={fmt(stats.watching)} />
-        <StatBox k="At buy target" v={fmt(stats.at)} dcls="pos" />
-        <StatBox k="Buy-now spend" v={fmt(stats.spend)} unit="p" />
-        <StatBox k="Avg gap to target" v={`${stats.avgGap.toFixed(0)}%`} />
+        <StatBox k="At target" v={fmt(stats.at)} dcls="pos" />
+        <StatBox k="Cost at target" v={fmt(stats.spend)} unit="p" />
+        <StatBox k="Average gap" v={`${stats.avgGap.toFixed(0)}%`} />
       </div>
 
-      <div className="mkt-filters">
+      <div className="tools">
         <Chip active={atOnly === "1"} onClick={() => setAtOnly(atOnly === "1" ? "0" : "1")}>
           At target
         </Chip>
@@ -96,11 +97,11 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
             <tr>
               <SortTh<WatchCol> label="Item" col="name" sort={sort} onSort={cycle} />
               <SortTh<WatchCol> label="Price" col="price" sort={sort} onSort={cycle} right />
-              <SortTh<WatchCol> label="7d" col="delta" sort={sort} onSort={cycle} right />
+              <SortTh<WatchCol> label="7 days" col="delta" sort={sort} onSort={cycle} right />
               <SortTh<WatchCol> label="Target" col="target" sort={sort} onSort={cycle} right />
               <th>Status</th>
               <SortTh<WatchCol> label="Added" col="added" sort={sort} onSort={cycle} right />
-              <th className="r">Actions</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -109,7 +110,7 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                 span={7}
                 loading={isLoading}
                 error={isError}
-                emptyText="Nothing watched yet — add items from the Drawer."
+                emptyText="Nothing watched yet. Open an item and press Add to watchlist."
               />
             ) : (
               visible.map((r) => {
@@ -120,9 +121,8 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                     <td>
                       <ItemName
                         name={r.display_name}
-                        plat={r.median_plat}
                         thumb={r.thumbnail_url}
-                        sub={r.part_type}
+                        sub={kindOf(r.part_type, r.category)}
                         tags={
                           <ItemTags
                             trend={r.trend}
@@ -139,28 +139,34 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
                     <td className="r">{r.target_plat == null ? "—" : `${fmt(r.target_plat)}p`}</td>
                     <td>
                       {at ? (
-                        <span className="badge at">at target</span>
+                        <span className="pos">At target</span>
                       ) : (
-                        <span className="badge above">
-                          {gap == null ? "—" : `+${Math.round(gap * 100)}% to go`}
+                        <span className="muted">
+                          {gap == null ? "—" : `${Math.round(gap * 100)}% over`}
                         </span>
                       )}
                     </td>
                     <td className="r muted">{relativeDay(r.added_at)}</td>
                     <td
-                      className="r"
+                      className="r mkt-add"
                       onClick={(e) => e.stopPropagation()}
                       onKeyDown={(e) => e.stopPropagation()}
                     >
                       <button
                         type="button"
-                        className="btn sm"
+                        className="rm"
+                        title="Add to buy list"
                         onClick={() => buy.mutate({ slug: r.slug })}
                       >
-                        + buy
-                      </button>{" "}
-                      <button type="button" className="rm" onClick={() => remove.mutate(r.slug)}>
-                        ✕
+                        <Icon name="buy" />
+                      </button>
+                      <button
+                        type="button"
+                        className="rm"
+                        title="Stop watching"
+                        onClick={() => remove.mutate(r.slug)}
+                      >
+                        <Icon name="close" />
                       </button>
                     </td>
                   </tr>
@@ -171,7 +177,7 @@ export function Watchlist({ onOpen }: { onOpen: (slug: string) => void }) {
         </table>
         {hasMore ? (
           <button type="button" className="btn load-more" onClick={more}>
-            Showing {shown} of {fmt(total)} — load more
+            Show more ({shown} of {fmt(total)})
           </button>
         ) : null}
       </div>

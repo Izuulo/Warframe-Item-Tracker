@@ -9,9 +9,11 @@ import { startupStatus } from "./lib/api";
 import { applyPrefs, loadPrefs } from "./lib/prefs";
 import { errorMessage, pushToast } from "./lib/toast";
 import type { StartupStatus } from "./lib/types";
+import { followWallpaper } from "./lib/wallpaper";
 
 // Apply saved theme/density before first paint so there's no flash.
 applyPrefs(loadPrefs());
+followWallpaper(() => applyPrefs(loadPrefs()));
 
 // One client for the whole app. Everything is local SQLite via invoke(), so
 // cached data is cheap to re-read; keep it fresh-ish but not chatty.

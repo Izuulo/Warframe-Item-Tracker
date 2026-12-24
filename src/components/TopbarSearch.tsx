@@ -41,6 +41,11 @@ export function TopbarSearch({
   const suggestRef = useRef<SearchSuggestHandle>(null);
   const [focused, setFocused] = useState(false);
 
+  // The market is a search first, so it opens ready to type.
+  useEffect(() => {
+    if (screen === "market") inputRef.current?.focus();
+  }, [screen]);
+
   // "/" focuses the search from anywhere (unless already typing somewhere).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

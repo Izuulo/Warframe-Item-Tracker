@@ -4,7 +4,7 @@ import { Dropdown, type DropdownOption } from "../components/Dropdown";
 import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import { Spark } from "../components/charts";
-import { BlockStatus, ItemName, SortTh, StatBox, rowAction } from "../components/ui";
+import { BlockStatus, Chip, Glyph, ItemName, SortTh, StatBox, rowAction } from "../components/ui";
 import { useInventory, useListings, usePricingProgress, useSummary } from "../hooks/queries";
 import {
   CATEGORY_LABELS,
@@ -12,6 +12,7 @@ import {
   fmt,
   fmtK,
   glyph,
+  kindOf,
   pct,
   relativeDay,
   tier,
@@ -28,25 +29,21 @@ type ViewKey = "grid" | "chips" | "list";
 const CATS = ["warframe", "weapon", "set", "mod", "arcane"] as const;
 
 const SORT_OPTS: readonly DropdownOption[] = [
-  ["value-desc", "Value · high"],
-  ["value-asc", "Value · low"],
-  ["trend", "Trend"],
+  ["value-desc", "Highest value"],
+  ["value-asc", "Lowest value"],
+  ["trend", "Rising most"],
   ["name", "Name"],
-];
-const VIEWS: readonly DropdownOption[] = [
-  ["grid", "Grid", "grid"],
-  ["chips", "Chips", "chips"],
-  ["list", "List", "rows"],
 ];
 const SOURCE_OPTS: readonly DropdownOption[] = [
   ["all", "Any source"],
   ["de_scan", "Game scan"],
-  ["wfm_import", "WFM import"],
+  ["wfm_import", "From listings"],
   ["manual", "Added by hand"],
 ];
-// Short provenance tag for non-default sources (manual is the norm → no tag).
-const SRC_TAG: Record<string, string> = { de_scan: "SCAN", wfm_import: "WFM" };
-
+const CAT_OPTS: readonly DropdownOption[] = [
+  ["all", "All categories"],
+  ...CATS.map((c) => [c, CATEGORY_LABELS[c]] as const),
+];
 // Full market value of a row (the optimistic "ceiling"): rank-aware value_plat for
 // mods/arcanes, else median × qty.
 const rowValue = (r: InventoryRow) => r.value_plat ?? (r.median_plat ?? 0) * r.qty;
@@ -77,128 +74,92 @@ const colCompare = (a: InventoryRow, b: InventoryRow, key: ColKey): number => {
   }
 };
 
-const Tile = memo(function Tile({
-  row,
-  onOpen,
-  listed,
-}: {
+/** Everything a tile or chip leaves out, for the hover text. */
+function hoverText(row: InventoryRow, listed?: boolean): string {
+  const facts = [
+    kindOf(row.part_type, row.category),
+    `${row.qty} owned`,
+    row.delta_7d == null ? null : `${pct(row.delta_7d)} in 7 days`,
+    row.trend === "up" ? "hot" : null,
+    row.is_vaulted ? "vaulted" : null,
+    listed ? "listed for sale" : null,
+    row.excluded ? "not counted in your portfolio" : null,
+  ].filter(Boolean);
+  const slow =
+    !row.excluded && row.liquidity != null && row.liquidity < 0.95
+      ? `\nSells for about ${fmt(row.realizable_plat)}p of ${fmt(rowValue(row))}p${
+          row.days_to_sell != null ? `, in ${fmt(row.days_to_sell)} days` : ""
+        }`
+      : "";
+  const doubt =
+    row.confidence && row.confidence !== "high"
+      ? `\nThe price is a ${row.confidence}-confidence guess`
+      : "";
+  return `${row.display_name}\n${facts.join(", ")}${slow}${doubt}`;
+}
+
+interface CellProps {
   row: InventoryRow;
   onOpen: (slug: string) => void;
   listed?: boolean;
-}) {
-  const plat = row.median_plat;
+}
+
+// Grid view: the picture, what one is worth, how many, and a line for the 7-day trend.
+const Tile = memo(function Tile({ row, onOpen, listed }: CellProps) {
+  const plat = row.excluded ? null : row.median_plat;
   return (
     <button
       type="button"
-      className={clsx("tile", `t-${tier(plat)}`, row.excluded && "excluded")}
+      className={clsx(
+        "tile",
+        `t-${tier(row.median_plat)}`,
+        trendOf(row.delta_7d),
+        row.excluded && "excluded",
+      )}
       onClick={() => onOpen(row.slug)}
-      title={row.excluded ? `${row.display_name} — excluded from portfolio value` : undefined}
+      title={hoverText(row, listed)}
     >
-      {row.trend === "up" ? <span className="ct-tl">▲</span> : null}
-      {row.is_vaulted ? (
-        <span className="lock" title="Vaulted — no longer farmable">
-          <Icon name="lock" />
-        </span>
-      ) : null}
-      {listed ? (
-        <span className="listed-mark" title="Listed on warframe.market">
-          <Icon name="tag" />
-        </span>
-      ) : null}
-      <span className="qty num">×{row.qty}</span>
       {row.thumbnail_url ? (
         <img className="glyph-img" src={row.thumbnail_url} alt="" loading="lazy" />
       ) : (
         <span className="glyph">{glyph(row.display_name)}</span>
       )}
-      <div className="vbar">
-        {row.confidence && !row.excluded ? (
-          <span
-            className={clsx("cf-dot", row.confidence)}
-            title={`${row.confidence} confidence in value`}
-          />
-        ) : (
-          <span />
-        )}
-        <span className="pl num">{row.excluded ? "—" : plat == null ? "—" : `${fmt(plat)}p`}</span>
-      </div>
-      {row.liquidity != null && row.liquidity < 0.95 ? (
-        <span
-          className="liqbar"
-          title={`realizable ${fmt(row.realizable_plat)}p of ${fmt(rowValue(row))}p · ${Math.round(
-            row.liquidity * 100,
-          )}% liquid${row.days_to_sell != null ? ` · ~${fmt(row.days_to_sell)}d to sell` : ""}`}
-        >
-          <span className="liqbar-fill" style={{ width: `${Math.max(4, row.liquidity * 100)}%` }} />
-        </span>
-      ) : null}
-      <span className={clsx("trend", trendOf(row.delta_7d))} />
+      {row.qty > 1 ? <span className="qty num">{row.qty}</span> : null}
+      <span className="pl num">{plat == null ? "—" : `${fmt(plat)}p`}</span>
     </button>
   );
 });
 
-// Chips view: a wider row card — full item name (ellipsis), part, price + 7d move.
-const ChipItem = memo(function ChipItem({
-  row,
-  onOpen,
-  listed,
-}: {
-  row: InventoryRow;
-  onOpen: (slug: string) => void;
-  listed?: boolean;
-}) {
-  const plat = row.median_plat;
-  const d = row.delta_7d;
-  const up = (d ?? 0) >= 0;
+// Chips view: a wider row: full item name (ellipsis), part, price and 7-day move.
+const ChipItem = memo(function ChipItem({ row, onOpen, listed }: CellProps) {
+  const plat = row.excluded ? null : row.median_plat;
+  const d = row.excluded ? null : row.delta_7d;
   return (
     <button
       type="button"
-      className={clsx("chip-it", `t-${tier(plat)}`, row.excluded && "excluded")}
+      className={clsx("chip-it", `t-${tier(row.median_plat)}`, row.excluded && "excluded")}
       onClick={() => onOpen(row.slug)}
-      title={
-        row.excluded
-          ? `${row.display_name} — excluded from portfolio value`
-          : `${row.display_name} — ${row.part_type}\n${fmt(plat)} p · ${d == null ? "—" : pct(d)} 7d · ×${row.qty}`
-      }
+      title={hoverText(row, listed)}
     >
-      <span className="ci-gl">
-        {row.thumbnail_url ? (
-          <img src={row.thumbnail_url} alt="" loading="lazy" />
-        ) : (
-          glyph(row.display_name)
-        )}
-      </span>
+      <Glyph thumb={row.thumbnail_url} />
       <span className="ci-mid">
         <span className="ci-nm">{row.display_name}</span>
         <span className="ci-sub">
-          {row.trend === "up" ? <span className="hot">▲ </span> : null}
-          {row.excluded ? "excluded · " : ""}
-          {row.part_type}
-          {row.is_vaulted ? <span className="vault">VAULT</span> : null}
-          {listed ? <span className="listed-tag">LISTED</span> : null}
+          {kindOf(row.part_type, row.category)}
+          {row.qty > 1 ? `, ${row.qty} owned` : ""}
         </span>
       </span>
       <span className="ci-r">
-        {row.excluded ? (
-          <span className="ci-pl num">—</span>
-        ) : (
-          <>
-            <span className="ci-pl num">
-              {plat == null ? "—" : fmt(plat)}
-              <span className="u">p</span>
-            </span>
-            <span className={clsx("ci-d num", d == null ? "muted" : up ? "pos" : "neg")}>
-              {d == null ? "—" : `${up ? "+" : ""}${Math.round(d)}%`}
-              {row.qty > 1 ? <span className="ci-q"> ×{row.qty}</span> : null}
-            </span>
-          </>
-        )}
+        <span className="ci-pl num">{plat == null ? "—" : `${fmt(plat)}p`}</span>
+        <span className={clsx("ci-d num", d == null ? "muted" : d >= 0 ? "pos" : "neg")}>
+          {d == null ? "" : `${d >= 0 ? "+" : ""}${Math.round(d)}%`}
+        </span>
       </span>
     </button>
   );
 });
 
-// List view: the shared data table — Item | 7d (spark + %) | Qty | Unit | Stack.
+// List view: the shared data table.
 const InvTable = memo(function InvTable({
   rows,
   onOpen,
@@ -217,10 +178,10 @@ const InvTable = memo(function InvTable({
       <thead>
         <tr>
           <SortTh<ColKey> label="Item" col="name" sort={colSort} onSort={onSort} />
-          <SortTh<ColKey> label="7d trend" col="trend" sort={colSort} onSort={onSort} right />
+          <SortTh<ColKey> label="7 days" col="trend" sort={colSort} onSort={onSort} right />
           <SortTh<ColKey> label="Qty" col="qty" sort={colSort} onSort={onSort} right />
-          <SortTh<ColKey> label="Unit" col="unit" sort={colSort} onSort={onSort} right />
-          <SortTh<ColKey> label="Stack" col="stack" sort={colSort} onSort={onSort} right />
+          <SortTh<ColKey> label="Price" col="unit" sort={colSort} onSort={onSort} right />
+          <SortTh<ColKey> label="Value" col="stack" sort={colSort} onSort={onSort} right />
         </tr>
       </thead>
       <tbody>
@@ -237,7 +198,6 @@ const InvTable = memo(function InvTable({
               <td>
                 <ItemName
                   name={row.display_name}
-                  plat={plat}
                   thumb={row.thumbnail_url}
                   tags={
                     <>
@@ -247,27 +207,16 @@ const InvTable = memo(function InvTable({
                         listed={listed.has(row.slug)}
                       />
                       {row.excluded ? (
-                        <span className="itag itag-excl" title="excluded from valuation">
-                          EXCL
-                        </span>
-                      ) : null}
-                      {SRC_TAG[row.source] ? (
-                        <span
-                          className={clsx(
-                            "itag",
-                            row.source === "de_scan" ? "itag-scan" : "itag-src",
-                          )}
-                          title={`added via ${row.source}`}
-                        >
-                          {SRC_TAG[row.source]}
+                        <span className="itag" title="Not counted in your portfolio value">
+                          Excluded
                         </span>
                       ) : null}
                     </>
                   }
                   sub={
                     <>
-                      {row.part_type}
-                      {row.first_added_at ? ` · added ${relativeDay(row.first_added_at)}` : ""}
+                      {kindOf(row.part_type, row.category)}
+                      {row.first_added_at ? `, added ${relativeDay(row.first_added_at)}` : ""}
                     </>
                   }
                 />
@@ -285,7 +234,7 @@ const InvTable = memo(function InvTable({
                   )}
                 </span>
               </td>
-              <td className="r num">×{row.qty}</td>
+              <td className="r num">{row.qty}</td>
               <td className="r num">{row.excluded ? "—" : plat == null ? "—" : `${fmt(plat)}p`}</td>
               <td className="r num stk">{row.excluded ? "—" : `${fmt(realValue(row))}p`}</td>
             </tr>
@@ -331,12 +280,12 @@ const Section = memo(function Section({
           }
         }}
       >
-        <span className={clsx("tw", open && "open")}>▸</span>
+        <span className={clsx("tw", open && "open")}>
+          <Icon name="chevron-right" />
+        </span>
         <h2>{title}</h2>
         <span className="ct">{rows.length}</span>
-        <span className="tot num">
-          stack value <b>{fmt(stack)}p</b>
-        </span>
+        <span className="tot num">{fmt(stack)}p</span>
       </div>
       {open ? (
         rows.length === 0 ? (
@@ -361,8 +310,26 @@ const Section = memo(function Section({
   );
 });
 
-// View-options popover (sliders icon): tile size, label density, magnify toggle.
-function ViewOptions({
+const LAYOUTS: [ViewKey, string][] = [
+  ["grid", "Grid"],
+  ["chips", "Cards"],
+  ["list", "List"],
+];
+const SIZES: [string, string][] = [
+  ["dense", "Small"],
+  ["", "Normal"],
+  ["tile-lg", "Large"],
+];
+const PRICES: [string, string][] = [
+  ["", "Always"],
+  ["labels-hi", "Only 45p and up"],
+  ["labels-hover", "On hover"],
+];
+
+// How the items are laid out: one menu for the layout and everything about the tiles.
+function ViewMenu({
+  view,
+  setView,
   size,
   setSize,
   labels,
@@ -372,6 +339,8 @@ function ViewOptions({
   hideExcluded,
   setHideExcluded,
 }: {
+  view: ViewKey;
+  setView: (v: ViewKey) => void;
   size: string;
   setSize: (v: string) => void;
   labels: string;
@@ -389,16 +358,6 @@ function ViewOptions({
     return () => window.removeEventListener("click", close);
   }, [open]);
 
-  const SIZES: [string, string][] = [
-    ["dense", "Compact"],
-    ["", "Default"],
-    ["tile-lg", "Large"],
-  ];
-  const LABELS: [string, string][] = [
-    ["", "All values"],
-    ["labels-hi", "High value only"],
-    ["labels-hover", "On hover"],
-  ];
   // stopPropagation keeps the panel open across multiple toggles (the window click
   // listener that closes it won't fire). Buttons stay keyboard-accessible.
   const opt = (active: boolean, label: string, apply: () => void) => (
@@ -412,7 +371,7 @@ function ViewOptions({
       }}
     >
       <span>{label}</span>
-      {active ? <span className="ck">✓</span> : null}
+      {active ? <Icon name="check" /> : null}
     </button>
   );
 
@@ -421,25 +380,29 @@ function ViewOptions({
       <button
         type="button"
         className="viewbtn"
-        title="View options"
+        aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
           setOpen((o) => !o);
         }}
       >
-        <Icon name="sliders" />
-        <span className="cv">▾</span>
+        View
+        <Icon name="chevron-down" />
       </button>
       {open ? (
         <div className="viewmenu r">
-          <div className="vohead">Tile size</div>
-          {SIZES.map(([k, l]) => opt(size === k, l, () => setSize(k)))}
-          <div className="vohead vosep">Labels</div>
-          {LABELS.map(([k, l]) => opt(labels === k, l, () => setLabels(k)))}
-          <div className="vohead vosep">Hover</div>
-          {opt(magnify, "Magnify on hover", () => setMagnify(!magnify))}
-          <div className="vohead vosep">Excluded mods</div>
-          {opt(hideExcluded, "Hide from inventory", () => setHideExcluded(!hideExcluded))}
+          {LAYOUTS.map(([k, l]) => opt(view === k, l, () => setView(k)))}
+          {view === "grid" ? (
+            <>
+              <div className="vohead vosep">Tile size</div>
+              {SIZES.map(([k, l]) => opt(size === k, l, () => setSize(k)))}
+              <div className="vohead vosep">Show prices</div>
+              {PRICES.map(([k, l]) => opt(labels === k, l, () => setLabels(k)))}
+            </>
+          ) : null}
+          <div className="vosep" />
+          {view === "grid" ? opt(magnify, "Enlarge on hover", () => setMagnify(!magnify)) : null}
+          {opt(hideExcluded, "Hide excluded mods", () => setHideExcluded(!hideExcluded))}
         </div>
       ) : null}
     </div>
@@ -450,14 +413,11 @@ export function Inventory({ onOpen }: { onOpen: (slug: string) => void }) {
   const search = usePageSearch();
   const { data: inv = [], isLoading, isError } = useInventory();
   const { data: summary } = useSummary();
-  // Slugs with an active warframe.market sell order → "LISTED" tag on the tiles.
+  // Slugs with an active warframe.market sell order.
   const { data: listings = [] } = useListings();
   const listedSlugs = useMemo(() => new Set(listings.map((l) => l.slug)), [listings]);
   const { data: progress } = usePricingProgress();
   const qc = useQueryClient();
-  // While the throttled refresh is in flight, the portfolio value climbs as items
-  // re-price. Show a "pricing…" note and pull fresh totals so it updates live.
-  const pricing = !!progress?.active && progress.priced < progress.total;
   // The progress query already polls (2s active); piggyback off its updates to
   // refresh totals as items get priced and once when the sync ends — no extra
   // timer double-polling on top of it.
@@ -545,20 +505,6 @@ export function Inventory({ onOpen }: { onOpen: (slug: string) => void }) {
     return map;
   }, [filtered]);
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: inv.length };
-    for (const cc of CATS) c[cc] = inv.filter((r) => r.category === cc).length;
-    return c;
-  }, [inv]);
-
-  const catOpts: readonly DropdownOption[] = useMemo(
-    () => [
-      ["all", `All · ${counts.all ?? 0}`],
-      ...CATS.map((c) => [c, `${CATEGORY_LABELS[c]} · ${counts[c] ?? 0}`] as DropdownOption),
-    ],
-    [counts],
-  );
-
   // Section visibility (spec §3.5): hide non-selected categories; hide an emptied
   // section unless a specific category is selected with no hot/query filter.
   const filtering = hot || vaulted || src !== "all" || query !== "";
@@ -571,77 +517,50 @@ export function Inventory({ onOpen }: { onOpen: (slug: string) => void }) {
 
   return (
     <div className={clsx("inv-root", size, labels, !magnify && "no-magnify")}>
-      {pricing && progress ? (
-        <div className="pricing-note">
-          <span className="spin" />
-          syncing prices…{" "}
-          <b className="num">
-            {fmt(progress.priced)} / {fmt(progress.total)}
-          </b>{" "}
-          priced
-        </div>
-      ) : null}
       <div className="statband">
         <StatBox
-          k="Realizable Platinum"
-          v={`~${fmtK(summary?.realizable_plat)}`}
+          k="Portfolio"
+          v={fmtK(summary?.realizable_plat)}
           unit="p"
-          d={`up to ${fmtK(summary?.total_plat)}p at market`}
-          dcls="muted"
+          d={`${fmtK(summary?.total_plat)}p at full price`}
         />
-        <StatBox k="Total Ducats" v={fmt(summary?.total_ducats)} unit="d" />
+        <StatBox
+          k="In 7 days"
+          v={
+            <span className={(summary?.portfolio_7d ?? 0) >= 0 ? "pos" : "neg"}>
+              {summary?.portfolio_7d == null ? "—" : pct(summary.portfolio_7d)}
+            </span>
+          }
+        />
         <StatBox
           k="Items"
           v={fmt(summary?.part_count)}
-          d={`${fmt(summary?.distinct_count)} distinct`}
-          dcls="muted"
+          d={`${fmt(summary?.distinct_count)} different`}
         />
-        <StatBox
-          k="Portfolio 7d"
-          v={summary?.portfolio_7d == null ? "—" : pct(summary.portfolio_7d)}
-          dcls={(summary?.portfolio_7d ?? 0) >= 0 ? "pos" : "neg"}
-        />
-        <StatBox k="Hot" v={fmt(summary?.hot_count)} />
-        <StatBox k="Sold · 7d" v={fmt(summary?.sold_7d)} unit="p" />
+        <StatBox k="Ducats" v={fmt(summary?.total_ducats)} />
+        <StatBox k="Hot items" v={fmt(summary?.hot_count)} />
+        <StatBox k="Sold in 7 days" v={fmt(summary?.sold_7d)} unit="p" />
       </div>
 
-      <div className="filters">
-        <button
-          type="button"
-          className="chip"
-          aria-pressed={hot}
-          onClick={() => setHot((h) => !h)}
-          title="Show only items trending up"
-        >
-          ▲ Hot
-        </button>
-        <button
-          type="button"
-          className="chip"
-          aria-pressed={vaulted}
+      <div className="tools">
+        <Chip active={hot} title="Only items rising in price" onClick={() => setHot((h) => !h)}>
+          Hot
+        </Chip>
+        <Chip
+          active={vaulted}
+          title="Only items you can no longer farm"
           onClick={() => setVaulted((v) => !v)}
-          title="Show only vaulted items (no longer farmable)"
         >
-          <Icon name="lock" /> Vaulted
-        </button>
+          Vaulted
+        </Chip>
+        <Dropdown value={cat} options={CAT_OPTS} onChange={setCat} />
         <Dropdown
-          icon="filter"
-          value={cat}
-          options={catOpts}
-          onChange={setCat}
-          align="left"
-          title="Filter by category"
-        />
-        <Dropdown
-          icon="filter"
           value={src}
           options={SOURCE_OPTS}
           onChange={setSrc}
-          align="left"
-          title="Filter by how the item was added"
+          title="How the item was added"
         />
         <span className="sp" />
-        <span className="sortlbl">sort</span>
         <Dropdown
           icon="sort"
           value={sort}
@@ -653,14 +572,9 @@ export function Inventory({ onOpen }: { onOpen: (slug: string) => void }) {
           align="right"
           title="Sort items"
         />
-        <Dropdown
-          value={view}
-          options={VIEWS}
-          onChange={(v) => setView(v as ViewKey)}
-          align="right"
-          title="Layout"
-        />
-        <ViewOptions
+        <ViewMenu
+          view={view}
+          setView={setView}
           size={size}
           setSize={setSize}
           labels={labels}
@@ -680,7 +594,7 @@ export function Inventory({ onOpen }: { onOpen: (slug: string) => void }) {
         <div className="empty">
           {inv.length === 0 ? (
             <>
-              Nothing here yet. Use <b>+ Add items</b> to start tracking what you own.
+              Nothing here yet. Use <b>Add items</b> to start tracking what you own.
             </>
           ) : (
             "No items match."
@@ -701,25 +615,14 @@ export function Inventory({ onOpen }: { onOpen: (slug: string) => void }) {
         ))
       )}
 
-      <div className="legend">
-        <span className="sw">
-          <span className="box" style={{ borderTopColor: "var(--t-exotic)" }} /> 120p+
-        </span>
-        <span className="sw">
-          <span className="box" style={{ borderTopColor: "var(--t-legend)" }} /> 45–119p
-        </span>
-        <span className="sw">
-          <span className="box" style={{ borderTopColor: "var(--t-rare)" }} /> 15–44p
-        </span>
-        <span className="sw">
-          <span className="box" style={{ borderTopColor: "var(--t-basic)" }} /> &lt;15p
-        </span>
-        <span className="sw">
-          {view === "grid"
-            ? "▲ hot · bottom bar = 7d trend · ×n owned"
-            : "▲ hot · color = value tier"}
-        </span>
-      </div>
+      {view === "list" || visible.length === 0 ? null : (
+        <div className="legend">
+          <span className="t-rare">15p and up</span>
+          <span className="t-legend">45p and up</span>
+          <span className="t-exotic">120p and up</span>
+          {view === "grid" ? <span>The line under a tile shows its price over 7 days</span> : null}
+        </div>
+      )}
     </div>
   );
 }

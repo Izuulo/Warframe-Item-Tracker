@@ -7,8 +7,9 @@ import {
   useWfmUpdateOrder,
 } from "../hooks/queries";
 import { useEscape } from "../hooks/useEscape";
-import { clsx, fmt } from "../lib/format";
-import { Glyph, Scrim } from "./ui";
+import { clsx, fmt, kindOf } from "../lib/format";
+import { Icon } from "./Icon";
+import { Fact, Glyph, Scrim } from "./ui";
 
 /** When editing, the order is already posted: rank is fixed, only price/qty/visibility change. */
 export interface ListingEdit {
@@ -19,9 +20,8 @@ export interface ListingEdit {
 }
 
 /**
- * Create or edit a warframe.market sell order — a compact trading panel: live
- * market context (lowest ask / median / best bid / spread), one-click price
- * picks, quantity vs owned, and a live "position vs market" readout.
+ * Create or edit a warframe.market sell order: what sellers ask and buyers pay
+ * right now, one-click prices, the quantity, and how the price compares.
  */
 export function ListingForm({
   slug,
@@ -64,7 +64,6 @@ export function ListingForm({
   const lowestAsk = orders?.best_sell ?? null;
   const bestBid = orders?.best_buy ?? null;
   const median = medianFor(rank);
-  const spread = lowestAsk != null && bestBid != null ? lowestAsk - bestBid : null;
   const owned = ranked ? ownedAtRank(rank) : (item?.owned_qty ?? 0);
 
   // Lowball-resistant recommended ask, computed in Rust from the robust order-book
@@ -111,25 +110,25 @@ export function ListingForm({
   let posCls = "muted";
   if (Number.isFinite(p) && p > 0 && lowestAsk != null) {
     if (p < lowestAsk) {
-      posNote = `undercuts lowest ask by ${fmt(lowestAsk - p)}p`;
+      posNote = `${fmt(lowestAsk - p)}p below the lowest seller`;
       posCls = "pos";
     } else if (p === lowestAsk) {
-      posNote = "matches lowest ask";
+      posNote = "same as the lowest seller";
       posCls = "pos";
     } else {
-      posNote = `${fmt(p - lowestAsk)}p over lowest ask`;
+      posNote = `${fmt(p - lowestAsk)}p above the lowest seller`;
       posCls = "neg";
     }
   }
 
   const chips: { label: string; value: number }[] = [];
-  if (recommended != null) chips.push({ label: `Best ${fmt(recommended)}`, value: recommended });
+  if (recommended) chips.push({ label: `Best ${fmt(recommended)}`, value: recommended });
   if (lowestAsk != null) {
     chips.push({ label: `Match ${fmt(lowestAsk)}`, value: lowestAsk });
     if (lowestAsk > 1)
       chips.push({ label: `Undercut ${fmt(lowestAsk - 1)}`, value: lowestAsk - 1 });
   }
-  if (median != null) chips.push({ label: `Median ${fmt(median)}`, value: median });
+  if (median != null) chips.push({ label: `Usual ${fmt(median)}`, value: median });
 
   const submit = () => {
     if (!valid) return;
@@ -153,55 +152,40 @@ export function ListingForm({
           <h2>{isEdit ? "Edit listing" : "List for sale"}</h2>
           <span style={{ flex: 1 }} />
           <button type="button" className="x" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 
         {/* Item identity */}
         <div className="lf-head">
-          <Glyph name={item?.display_name ?? slug} plat={median} thumb={item?.thumbnail_url} />
+          <Glyph thumb={item?.thumbnail_url} />
           <div className="lf-id">
             <span className="lf-name">{item?.display_name ?? "Loading…"}</span>
             <span className="lf-meta">
-              {item ? `${item.part_type} · ${item.category}` : ""}
-              {item && owned > 0 ? ` · own ×${owned}` : ""}
+              {item ? kindOf(item.part_type, item.category) : ""}
+              {item && owned > 0 ? `, you own ${owned}` : ""}
             </span>
           </div>
         </div>
 
-        {/* Live market context */}
-        <div className="dgrid lf-grid">
-          <div className="cell">
-            <div className="k">Lowest ask</div>
-            <div className="v">{lowestAsk == null ? "—" : `${fmt(lowestAsk)}p`}</div>
-          </div>
-          <div className="cell">
-            <div className="k">Median</div>
-            <div className="v">{median == null ? "—" : `${fmt(median)}p`}</div>
-          </div>
-          <div className="cell">
-            <div className="k">Best bid</div>
-            <div className="v">{bestBid == null ? "—" : `${fmt(bestBid)}p`}</div>
-          </div>
-          <div className="cell">
-            <div className="k">Spread</div>
-            <div className="v">{spread == null ? "—" : `${fmt(spread)}p`}</div>
-          </div>
-          <div className="cell">
-            <div className="k">Sellers · buyers</div>
-            <div className="v">
-              {orders ? `${fmt(orders.sellers)} · ${fmt(orders.buyers)}` : "—"}
-            </div>
-          </div>
-          <div className="cell">
-            <div className="k">You own</div>
-            <div className="v">{owned > 0 ? `×${owned}` : "—"}</div>
-          </div>
+        <div className="dgrid">
+          <Fact
+            k="Sellers ask"
+            v={lowestAsk == null ? null : `${fmt(lowestAsk)}p`}
+            more={orders ? `${fmt(orders.sellers)} selling` : null}
+          />
+          <Fact
+            k="Buyers pay"
+            v={bestBid == null ? null : `${fmt(bestBid)}p`}
+            more={orders ? `${fmt(orders.buyers)} buying` : null}
+          />
+          <Fact k="Usual price" v={median == null ? null : `${fmt(median)}p`} />
+          <Fact k="You own" v={fmt(owned)} />
         </div>
 
         <div className="lf-body">
           {ranked && item ? (
-            <div className="lf-row">
+            <label className="lf-row">
               <span className="lf-label">Rank</span>
               <select
                 className="lf-select"
@@ -211,94 +195,84 @@ export function ListingForm({
                 {Array.from({ length: (item.max_rank ?? 0) + 1 }, (_, r) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: r IS the rank — a stable identity, not a position
                   <option key={r} value={r}>
-                    Rank {r}
-                    {r === 0 ? " (unranked)" : ""}
+                    {r === 0 ? "Unranked" : `Rank ${r}`}
                     {r === item.max_rank ? " (max)" : ""}
-                    {ownedAtRank(r) > 0 ? ` · own ×${ownedAtRank(r)}` : ""}
+                    {ownedAtRank(r) > 0 ? `, you own ${ownedAtRank(r)}` : ""}
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
           ) : null}
-
-          {/* Price */}
-          <div className="lf-pricewrap">
-            <div className="lf-label">Price · plat</div>
-            <div className="lf-priceline">
-              <input
-                className="lf-price"
-                type="number"
-                min={1}
-                value={price}
-                onChange={(e) => editPrice(e.target.value)}
-                autoFocus
-              />
-              <div className="lf-chips">
-                {chips.map((c) => (
-                  <button
-                    key={c.label}
-                    type="button"
-                    className={clsx("chip", p === c.value && "on")}
-                    onClick={() => editPrice(String(c.value))}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Quantity + visibility */}
-          <div className="lf-row lf-qtyrow">
-            <span className="lf-label">Qty</span>
+          <div className="lf-row">
+            <label className="lf-label" htmlFor="lf-price">
+              Price
+            </label>
             <input
+              id="lf-price"
+              className="lf-qty"
+              type="number"
+              min={1}
+              value={price}
+              onChange={(e) => editPrice(e.target.value)}
+              autoFocus
+            />
+            {chips.map((c) => (
+              <button
+                key={c.label}
+                type="button"
+                className="chip"
+                aria-pressed={p === c.value}
+                onClick={() => editPrice(String(c.value))}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <div className="lf-row">
+            <label className="lf-label" htmlFor="lf-qty">
+              Quantity
+            </label>
+            <input
+              id="lf-qty"
               className="lf-qty"
               type="number"
               min={1}
               value={qty}
               onChange={(e) => setQty(e.target.value)}
             />
-            {owned > 0 ? (
-              <>
-                <span className="muted">/ {owned} owned</span>
-                <button type="button" className="chip" onClick={() => setQty(String(owned))}>
-                  Max
-                </button>
-              </>
+            {owned > 1 ? (
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={q === owned}
+                onClick={() => setQty(String(owned))}
+              >
+                All {fmt(owned)}
+              </button>
             ) : null}
-            <span style={{ flex: 1 }} />
-            <label className="lf-check">
-              <input
-                type="checkbox"
-                checked={visible}
-                onChange={(e) => setVisible(e.target.checked)}
-              />
-              <span>Visible</span>
-            </label>
           </div>
-
-          {/* Live summary */}
-          <div className="lf-summary">
-            {total != null ? (
-              <>
-                <span className="lf-total">
-                  {fmt(q)} × {fmt(p)}p = <b>{fmt(total)}p</b>
-                </span>
-                {posNote ? <span className={clsx("lf-pos", posCls)}>· {posNote}</span> : null}
-              </>
-            ) : (
-              <span className="muted">Enter a price and quantity.</span>
-            )}
-          </div>
+          <label className="lf-row">
+            <span className="lf-label">Visible</span>
+            <input
+              type="checkbox"
+              checked={visible}
+              onChange={(e) => setVisible(e.target.checked)}
+            />
+            <span className="muted">Buyers can see it</span>
+          </label>
         </div>
 
         <div className="modal-f">
-          {err ? (
-            <span className="muted neg" style={{ marginRight: 8 }}>
-              {(err as Error).message}
-            </span>
-          ) : null}
-          <span className="sp" style={{ flex: 1 }} />
+          <div className="info">
+            {err ? (
+              <span className="neg">{(err as Error).message}</span>
+            ) : total != null ? (
+              <>
+                <b>{fmt(total)}p</b> {posNote ? <span className={posCls}>{posNote}</span> : null}
+              </>
+            ) : null}
+          </div>
+          <span className="sp" />
           <button type="button" className="btn" onClick={onClose} disabled={pending}>
             Cancel
           </button>

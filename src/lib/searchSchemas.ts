@@ -362,8 +362,7 @@ export const trendsSchema: SearchSchema<TrendRow> = (() => {
 })();
 
 /** Screens whose rows the topbar query filters. Screens absent here fall back
- *  to the global catalog search: home, rotation, settings — and market, which
- *  keeps its own screener search box (it uses marketSchema directly). */
+ *  to the global catalog search: home, rotation and settings. */
 const GEAR_CATEGORIES = [
   "warframe",
   "primary",
@@ -460,6 +459,7 @@ export const PAGE_SCHEMAS: Partial<Record<ScreenId, AnySearchSchema>> = {
   relics: relicsSchema,
   sold: soldSchema,
   listings: listingsSchema,
+  market: marketSchema,
   trends: trendsSchema,
   rivens: rivensSchema,
   vendors: vendorsSchema,
@@ -478,10 +478,11 @@ export const PAGE_PLACEHOLDER: Partial<Record<ScreenId, string>> = {
   relics: "Search relics…  try is:owned tier:axi rare>30 drops:nova",
   sold: "Search sales…  try days<7 unit>20",
   listings: "Search listings…  try is:undercut",
+  market: "Search the market…  try cat:mod ducat>=45",
   rivens: "Filter results…  try is:exact plat<100 grade>80 polarity:madurai rerolls<5",
   trends: "Search trends…  try delta>10 is:owned",
   vendors: "Search vendors…  try is:deal plat>50 · is:checked",
   account: "Search account…  Overview: unit>20 days<7 · Armory: cat:warframe rank<30",
 };
 
-export const GLOBAL_PLACEHOLDER = "Search all items…  (ininv: to scope to inventory)";
+export const GLOBAL_PLACEHOLDER = "Search all items…";

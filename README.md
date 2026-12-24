@@ -17,7 +17,7 @@ single-user tool. It now ships as a single binary with a local SQLite database. 
 no server, and nothing is uploaded anywhere.
 
 It runs on Linux and Windows (macOS builds from source). The core is written in Rust via Tauri 2
-with a React frontend and a dense, monochrome "trading terminal" interface.
+with a React frontend and a dense, table-first interface.
 
 ![WFIT home dashboard](docs/screenshots/home.png)
 
@@ -52,8 +52,8 @@ Linux; if you encounter a problem, please [open an issue](../../issues).
 
 On first launch, the application builds its item catalog from warframe.market and prices it in the
 background. All requests are rate-limited to roughly 2.5 per second to respect the API, so the
-initial sync takes some time. The badge in the top bar indicates how current the data is. After the
-initial sync, everything except live prices and world state works offline.
+initial sync takes some time. The top bar says how old the prices are when they stop updating. After
+the initial sync, everything except live prices and world state works offline.
 
 Windows installers and Linux AppImages update themselves. A daily check offers new versions in
 Settings, About; downloads are signed and nothing installs without your confirmation. The deb and
@@ -68,8 +68,8 @@ rpm installers instead display a notification pointing back to this page.
 ## What it does
 
 - **Inventory**: your items in a dense tile grid, valued per rank for mods and arcanes, with price
-  sparklines, vault status, and a per-item drawer (candlestick chart, bid ladder, rank breakdown,
-  and sell/adjust actions).
+  sparklines, vault status, and a detail panel per item (candlestick chart, rank breakdown, relic
+  sources, and sell actions).
 - **Relics**: every relic in the game in one sortable table, including expected platinum and ducats
   per crack, computed correctly for radshares (a best-of-four run is not four times the solo
   average), the gold drop's price, vaulted and buyable-from-Varzia tags, a do-not-burn flag, and a
@@ -87,11 +87,13 @@ rpm installers instead display a notification pointing back to this page.
   Syndicates tab pricing all six relay syndicates' tradeable stock in platinum per standing.
 - **Listings and sales**: mirrors your live warframe.market sell orders (read-only) and keeps a
   ledger of what you have sold.
-- **Watchlist and buy list**: target prices that flip a badge when the market crosses them, and a
+- **Watchlist and buy list**: target prices that mark an item when the market crosses them, and a
   budgeted shopping list.
 - **Home dashboard**: a customizable widget board covering portfolio value, movers, watchlist hits,
   and world cycles, along with a tracked-resources widget that surfaces the materials you pin (steel
   essence, aya, kuva, tau shards, and similar) at a glance.
+- **Themes**: dark, light, and on Linux the colors of your wallpaper, for theming tools that can write
+  a small [color file](docs/DESIGN.md#color).
 - **In-game overlays**: two optional, always-on-top HUD windows toggled by global hotkey. The first
   is a Void Cascade timer pill; the second is a relic-crack price box (**Alt+T** on the reward
   screen) that reads the four drop names by OCR and displays their market prices, allowing you to

@@ -3,7 +3,7 @@ import { ItemTags } from "../components/ItemTags";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useDucats, useListedSlugs } from "../hooks/queries";
 import { useColumnSort, usePaged } from "../hooks/useTable";
-import { clsx, fmt } from "../lib/format";
+import { fmt, kindOf } from "../lib/format";
 import { usePersisted } from "../lib/persist";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
@@ -61,18 +61,22 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
   return (
     <>
       <div className="statband">
-        <StatBox k="Inventory ducats" v={fmt(stats.invDucats)} unit="d" />
-        <StatBox k="Trash-tier ducats" v={fmt(stats.trashDucats)} unit="d" />
-        <StatBox k="Trash candidates" v={fmt(stats.trashCount)} />
-        <StatBox k="Avg ducats/part" v={fmt(stats.avg)} unit="d" />
+        <StatBox k="Your ducats" v={fmt(stats.invDucats)} />
+        <StatBox k="In cheap parts" v={fmt(stats.trashDucats)} />
+        <StatBox k="Cheap parts" v={fmt(stats.trashCount)} />
+        <StatBox k="Average per part" v={fmt(stats.avg)} />
       </div>
 
-      <div className="mkt-filters">
-        <Chip active={highDp === "1"} onClick={() => setHighDp(highDp === "1" ? "0" : "1")}>
-          d/p ≥ {HIGH_DP}
+      <div className="tools">
+        <Chip
+          active={highDp === "1"}
+          title="Ducats per platinum"
+          onClick={() => setHighDp(highDp === "1" ? "0" : "1")}
+        >
+          {HIGH_DP} or more per plat
         </Chip>
         <Chip active={trash === "1"} onClick={() => setTrash(trash === "1" ? "0" : "1")}>
-          Trash ≤ {TRASH_PLAT}p
+          {TRASH_PLAT}p or less
         </Chip>
         <Chip active={vaulted === "1"} onClick={() => setVaulted(vaulted === "1" ? "0" : "1")}>
           Vaulted
@@ -80,9 +84,6 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
       </div>
 
       <div className="tpanel">
-        <div className="tpanel-h">
-          <h3>Best ducat value</h3>
-        </div>
         <table className="dtable">
           <thead>
             <tr>
@@ -90,8 +91,8 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
               <SortTh<DucatCol> label="Qty" col="qty" sort={sort} onSort={cycle} right />
               <SortTh<DucatCol> label="Plat" col="plat" sort={sort} onSort={cycle} right />
               <SortTh<DucatCol> label="Ducats" col="ducats" sort={sort} onSort={cycle} right />
-              <SortTh<DucatCol> label="d/p" col="dp" sort={sort} onSort={cycle} right />
-              <th>Verdict</th>
+              <SortTh<DucatCol> label="Per plat" col="dp" sort={sort} onSort={cycle} right />
+              <th>Best use</th>
             </tr>
           </thead>
           <tbody>
@@ -100,7 +101,7 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
                 span={6}
                 loading={isLoading}
                 error={isError}
-                emptyText="Own some prime parts to see ducat efficiency."
+                emptyText="Prime parts you own show up here."
               />
             ) : (
               visible.map((r) => (
@@ -108,9 +109,8 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
                   <td>
                     <ItemName
                       name={r.display_name}
-                      plat={r.median_plat}
                       thumb={r.thumbnail_url}
-                      sub={r.part_type}
+                      sub={kindOf(r.part_type)}
                       tags={
                         <ItemTags
                           trend={r.trend}
@@ -120,16 +120,14 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
                       }
                     />
                   </td>
-                  <td className="r num">×{fmt(r.qty)}</td>
+                  <td className="r num">{fmt(r.qty)}</td>
                   <td className="r">{fmt(r.median_plat)}p</td>
-                  <td className="r">{fmt(r.ducats)}d</td>
+                  <td className="r num">{fmt(r.ducats)}</td>
                   <td className="r num">
                     {r.ducats_per_plat == null ? "—" : r.ducats_per_plat.toFixed(1)}
                   </td>
-                  <td>
-                    <span className={clsx("badge", r.verdict === "ducat" && "at")}>
-                      {r.verdict === "ducat" ? "ducat it" : "sell for plat"}
-                    </span>
+                  <td className={r.verdict === "ducat" ? "ducat" : "plat"}>
+                    {r.verdict === "ducat" ? "Ducats" : "Sell"}
                   </td>
                 </tr>
               ))
@@ -138,7 +136,7 @@ export function Ducats({ onOpen }: { onOpen: (slug: string) => void }) {
         </table>
         {hasMore ? (
           <button type="button" className="btn load-more" onClick={more}>
-            Showing {shown} of {fmt(total)} — load more
+            Show more ({shown} of {fmt(total)})
           </button>
         ) : null}
       </div>

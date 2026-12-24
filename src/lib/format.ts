@@ -18,8 +18,8 @@ export const fmtK = (n: number | null | undefined): string => {
   if (n == null) return "—";
   const v = Math.round(n);
   if (v < 1000) return String(v);
-  const k = v / 1000;
-  return `${k < 10 ? k.toFixed(1) : Math.round(k)}k`;
+  const [x, unit] = v < 999_500 ? [v / 1000, "k"] : [v / 1_000_000, "M"];
+  return `${x < 10 ? x.toFixed(1) : Math.round(x)}${unit}`;
 };
 
 export const pct = (n: number): string => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
@@ -77,16 +77,14 @@ export const relativeDay = (iso: string): string => {
   return `${days}d ago`;
 };
 
-/** "synced Nm ago" from an ISO timestamp (or "never"). */
-export const syncedAgo = (iso: string | null): string => {
+/** How long ago an ISO timestamp was, in words ("5 min ago"), or "never". */
+export const ago = (iso: string | null | undefined): string => {
   if (!iso) return "never";
-  const secs = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (secs < 60) return "now";
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  return `${Math.floor(hrs / 24)}d`;
+  const min = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  return h < 48 ? `${h} h ago` : `${Math.floor(h / 24)} days ago`;
 };
 
 /** One-line outcome of a listings sync. A sync that matched nothing must never
@@ -193,6 +191,13 @@ export const nextUtc = (hour: number, weekday?: number): string => {
   return d.toISOString();
 };
 
+/** Whether a warframe.market player can be reached right now. */
+export const SEEN: Record<string, string> = {
+  ingame: "In game",
+  online: "Online",
+  offline: "Offline",
+};
+
 export const CATEGORY_LABELS: Record<string, string> = {
   warframe: "Warframe",
   weapon: "Weapon",
@@ -200,3 +205,11 @@ export const CATEGORY_LABELS: Record<string, string> = {
   mod: "Mod",
   arcane: "Arcane",
 };
+
+/** The one word under an item's name: which part of a weapon or frame it is, or
+ *  just its category. The catalog calls everything else "Other", which says nothing. */
+export function kindOf(partType: string, category?: string): string | undefined {
+  const whole = category === "mod" || category === "arcane" || category === "set";
+  if (partType !== "Other" && !whole) return partType;
+  return category ? CATEGORY_LABELS[category] : undefined;
+}

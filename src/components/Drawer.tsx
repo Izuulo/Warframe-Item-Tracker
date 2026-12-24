@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   useAddToBuyList,
   useAddWatch,
@@ -9,15 +9,19 @@ import {
   useRemoveItem,
   useWfmAccount,
 } from "../hooks/queries";
-import { useEscape } from "../hooks/useEscape";
-import { clsx, fmt, pct, tier } from "../lib/format";
+import { clsx, fmt, kindOf, pct } from "../lib/format";
 import type { HistoryPoint } from "../lib/types";
 import { openWiki } from "../lib/wiki";
+import { VaultedTag } from "./ItemTags";
 import { ListingForm } from "./ListingForm";
+import { SidePanel } from "./SidePanel";
 import { type Candle, CandleChart } from "./charts";
-import { Scrim } from "./ui";
+import { Fact } from "./ui";
+
+const PANEL = { widthKey: "wfit.drawerWidth", min: 360, start: 440 };
 
 const TF = ["24h", "7d", "30d", "90d"] as const;
+const TF_LABEL = { "24h": "Day", "7d": "Week", "30d": "Month", "90d": "90 days" };
 const TF_DAYS: Record<string, number> = { "24h": 2, "7d": 7, "30d": 30, "90d": 90 };
 
 /** Reverse lookup: which relics drop this item (owned first). Renders nothing
@@ -33,8 +37,8 @@ function RelicSourcesBox({ slug }: { slug: string }) {
         <thead>
           <tr>
             <th>Relic</th>
-            <th className="r" title="drop chance, Intact → Radiant">
-              Int → Rad
+            <th className="r" title="From an Intact to a Radiant relic">
+              Chance
             </th>
             <th className="r">You own</th>
           </tr>
@@ -45,20 +49,16 @@ function RelicSourcesBox({ slug }: { slug: string }) {
               <td>
                 <span className="nm">
                   {s.display_name}
-                  {s.vaulted ? (
-                    <span className="itag itag-vault" title="vaulted relic — no longer farmable">
-                      VAULT
-                    </span>
-                  ) : null}
+                  {s.vaulted ? <VaultedTag /> : null}
                 </span>
               </td>
               <td className="r num">
                 {s.chance_intact != null ? `${s.chance_intact.toFixed(1)}%` : "—"}
-                {" → "}
+                {" to "}
                 {s.chance_radiant != null ? `${s.chance_radiant.toFixed(1)}%` : "—"}
               </td>
               <td className={clsx("r num", s.owned_qty === 0 && "muted")}>
-                {s.owned_qty > 0 ? `×${s.owned_qty}` : "—"}
+                {s.owned_qty > 0 ? s.owned_qty : "—"}
               </td>
             </tr>
           ))}
@@ -66,6 +66,16 @@ function RelicSourcesBox({ slug }: { slug: string }) {
       </table>
     </div>
   );
+}
+
+const count = (n: number, what: string) => `${fmt(n)} ${what}${Math.round(n) === 1 ? "" : "s"}`;
+
+const timeToSell = (days: number) => (days < 1 ? "within a day" : `in about ${count(days, "day")}`);
+
+function whereInRange(pos: number): string {
+  if (pos <= 0.25) return "now near the low";
+  if (pos >= 0.75) return "now near the high";
+  return "now in between";
 }
 
 /** A history row → candle, falling back to the median when OHLC is absent
@@ -106,50 +116,6 @@ export function Drawer({
   const watch = useAddWatch();
   const buy = useAddToBuyList();
   const remove = useRemoveItem();
-  // Route Escape to the topmost layer: when the nested listing form is open,
-  // close that (matching the form's own handler); otherwise close the drawer.
-  // The guard is what keeps the drawer from closing out from under an open form.
-  useEscape(listing ? () => setListing(false) : onClose);
-
-  // Resizable width — drag the grip on the drawer's left edge; remembered.
-  const [width, setWidth] = useState<number>(() => {
-    const saved = Number(localStorage.getItem("wfit.drawerWidth"));
-    return Number.isFinite(saved) && saved >= 360 ? saved : 440;
-  });
-  const widthRef = useRef(width);
-  widthRef.current = width;
-  const startResize = (e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const onMove = (ev: PointerEvent) => {
-      const w = Math.min(Math.max(window.innerWidth - ev.clientX, 360), window.innerWidth - 80);
-      widthRef.current = w;
-      setWidth(w);
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      document.body.style.userSelect = "";
-      try {
-        localStorage.setItem("wfit.drawerWidth", String(Math.round(widthRef.current)));
-      } catch {
-        // ignore persistence failures
-      }
-    };
-    document.body.style.userSelect = "none";
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
-  const grip = (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: pointer-only resize affordance (no keyboard equivalent)
-    <div
-      className="drawer-grip"
-      style={{ right: width }}
-      onPointerDown={startResize}
-      onClick={(e) => e.stopPropagation()}
-      title="Drag to resize"
-    />
-  );
 
   const candles = useMemo(() => {
     if (!item) return [];
@@ -171,19 +137,12 @@ export function Drawer({
 
   if (!item) {
     return (
-      <Scrim className="scrim" onClose={onClose}>
-        {grip}
-        <div className="drawer" style={{ width }}>
-          <div className="drawer-h">
-            <div className="di">
-              <div className="nm">{isError ? "Couldn't load this item." : "Loading…"}</div>
-            </div>
-            <button type="button" className="x" onClick={onClose}>
-              ✕
-            </button>
-          </div>
-        </div>
-      </Scrim>
+      <SidePanel
+        {...PANEL}
+        id={slug}
+        title={isError ? "Couldn't load this item." : "Loading…"}
+        onClose={onClose}
+      />
     );
   }
 
@@ -193,42 +152,26 @@ export function Drawer({
   // Mods/arcanes carry a rank-aware stack value; otherwise median × owned.
   const stack = item.value_plat ?? (price != null ? price * item.owned_qty : null);
 
-  const spread =
-    orders?.best_buy != null && orders?.best_sell != null
-      ? orders.best_sell - orders.best_buy
-      : null;
   const dPerPlat = item.ducats != null && price ? item.ducats / price : null;
 
   return (
-    <Scrim className="scrim" onClose={onClose}>
-      {grip}
-      <div className="drawer" style={{ width }}>
-        <div className="drawer-h">
-          <div className={clsx("ph", `t-${tier(price)}`)}>
-            {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" /> : null}
-          </div>
-          <div className="di">
-            <div className="nm">{item.display_name}</div>
-            <div className="sub">
-              {item.part_type} · {item.category}
-            </div>
-          </div>
-          <button type="button" className="x" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-
+    <>
+      <SidePanel
+        {...PANEL}
+        id={slug}
+        title={item.display_name}
+        sub={kindOf(item.part_type, item.category)}
+        onClose={onClose}
+      >
         <div className="price-row">
+          {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" /> : null}
           <div className="big num">
             {fmt(price)}
             <span className="u"> p</span>
           </div>
           <div className={clsx("num", delta == null ? "muted" : delta >= 0 ? "pos" : "neg")}>
-            {delta == null ? "—" : pct(delta)}
+            {delta == null ? "—" : `${pct(delta)} in 7 days`}
           </div>
-        </div>
-        <div className="price-sub">
-          {item.trend ? `trend ${item.trend}` : "no recent trend"} · synced from warframe.market
         </div>
 
         <div className="chart">
@@ -241,120 +184,73 @@ export function Drawer({
                 aria-pressed={tf === t}
                 onClick={() => setTf(t)}
               >
-                {t}
+                {TF_LABEL[t]}
               </button>
             ))}
             <span className="sp" />
             <span className="malegend">
-              <i className="ma7" /> MA7 <i className="ma30" /> MA30
+              <i className="ma7" /> 7-day <i className="ma30" /> 30-day average
             </span>
           </div>
           <CandleChart candles={candles} />
         </div>
 
         <div className="dgrid">
-          <div className="cell">
-            <div className="k">{tf} high · low</div>
-            <div className="v num">{stats ? `${fmt(stats.hi)} · ${fmt(stats.lo)}` : "—"}</div>
-          </div>
-          <div className="cell">
-            <div className="k">Range position</div>
-            <div className="v num">{stats ? `${Math.round(stats.rangePos * 100)}%` : "—"}</div>
-          </div>
-          <div className="cell">
-            <div className="k">Avg volume</div>
-            <div className="v num">{stats ? `${fmt(stats.avgVol)}/day` : "—"}</div>
-          </div>
-          <div className="cell">
-            <div className="k">Spread (live)</div>
-            <div className="v num">
-              {spread == null ? (
-                <span className="muted">—</span>
-              ) : (
-                <>
-                  {fmt(spread)}p
-                  <span className="u">
-                    {" "}
-                    {fmt(orders?.best_buy)}→{fmt(orders?.best_sell)}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-          <div className="cell">
-            <div className="k">Ducats</div>
-            <div className="v num">
-              {item.ducats == null ? (
-                <span className="muted">—</span>
-              ) : (
-                <>
-                  {fmt(item.ducats)}
-                  {dPerPlat != null ? (
-                    <span className={clsx("u", dPerPlat >= 10 ? "pos" : "")}>
-                      {" "}
-                      {dPerPlat.toFixed(1)} d/p · {dPerPlat >= 10 ? "ducat it" : "sell for plat"}
-                    </span>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </div>
-          <div className="cell">
-            <div className="k">Sellers · buyers</div>
-            <div className="v num">
-              {orders ? `${fmt(orders.sellers)} · ${fmt(orders.buyers)}` : "—"}
-            </div>
-          </div>
-          <div className="cell">
-            <div className="k">You own · at market</div>
-            <div className="v num">
-              ×{item.owned_qty}
-              {stack != null ? <span className="u"> · {fmt(stack)}p</span> : null}
-            </div>
-          </div>
-          {item.realizable_plat != null && item.owned_qty > 0 ? (
-            <div className="cell">
-              <div className="k">Realizable · if sold gradually</div>
-              <div className="v num">
-                {fmt(item.realizable_plat)}p
-                {item.liquidity != null ? (
-                  <span className="u"> · {Math.round(item.liquidity * 100)}% liq</span>
-                ) : null}
-                {item.days_to_sell != null ? (
-                  <span className="u"> · ~{fmt(item.days_to_sell)}d to sell</span>
-                ) : null}
-              </div>
-            </div>
+          <Fact
+            k="Sellers ask"
+            v={orders?.best_sell != null ? `${fmt(orders.best_sell)}p` : null}
+            more={orders ? count(orders.sellers, "seller") : null}
+          />
+          <Fact
+            k="Buyers pay"
+            v={orders?.best_buy != null ? `${fmt(orders.best_buy)}p` : null}
+            more={orders ? count(orders.buyers, "buyer") : null}
+          />
+          <Fact
+            k="Lowest to highest"
+            v={stats ? `${fmt(stats.lo)} to ${fmt(stats.hi)}p` : null}
+            more={stats && stats.hi > stats.lo ? whereInRange(stats.rangePos) : null}
+          />
+          <Fact k="Sold a day" v={stats ? fmt(stats.avgVol) : null} />
+          <Fact
+            k="You own"
+            v={fmt(item.owned_qty)}
+            more={owned && stack != null ? `worth ${fmt(stack)}p` : null}
+          />
+          {item.ducats != null ? (
+            <Fact
+              k="Ducats"
+              v={fmt(item.ducats)}
+              more={
+                dPerPlat == null
+                  ? null
+                  : `${dPerPlat.toFixed(1)} per plat${dPerPlat >= 10 ? ", good value" : ""}`
+              }
+            />
+          ) : null}
+          {item.realizable_plat != null && owned ? (
+            <Fact
+              k="If you sell them all"
+              v={`${fmt(item.realizable_plat)}p`}
+              more={item.days_to_sell != null ? timeToSell(item.days_to_sell) : null}
+            />
           ) : null}
           {item.confidence ? (
-            <div className="cell">
-              <div className="k">Confidence · basis</div>
-              <div className="v num">
-                <span className={clsx("cf-tag", item.confidence)}>{item.confidence}</span>
-                {item.volume_7d != null ? (
-                  <span className="u"> · {fmt(item.volume_7d)} trades/wk</span>
-                ) : null}
-              </div>
-            </div>
+            <Fact
+              k="Price certainty"
+              v={<span className="cap">{item.confidence}</span>}
+              more={item.volume_7d != null ? `${fmt(item.volume_7d)} sold in 7 days` : null}
+            />
           ) : null}
-          <div className="cell">
-            <div className="k">Realized (sold)</div>
-            <div className="v num">
-              {item.sold_qty > 0 ? (
-                <>
-                  {fmt(item.realized_plat)}p<span className="u"> · ×{item.sold_qty}</span>
-                </>
-              ) : (
-                <span className="muted">none</span>
-              )}
-            </div>
-          </div>
+          {item.sold_qty > 0 ? (
+            <Fact k="You sold" v={fmt(item.sold_qty)} more={`for ${fmt(item.realized_plat)}p`} />
+          ) : null}
         </div>
 
         {item.ranks.length > 0 ? (
           <div className="rankbox">
             <div className="rankbox-h">
-              Owned by rank{item.max_rank != null ? ` (max ${item.max_rank})` : ""}
+              By rank{item.max_rank != null ? `, ${item.max_rank} is the highest` : ""}
             </div>
             <table className="dtable">
               <thead>
@@ -371,10 +267,10 @@ export function Drawer({
                     <td>
                       Rank {rk.rank}
                       {item.max_rank != null && rk.rank === item.max_rank ? (
-                        <span className="muted"> · max</span>
+                        <span className="muted"> (max)</span>
                       ) : null}
                     </td>
-                    <td className="r num">×{rk.qty}</td>
+                    <td className="r num">{rk.qty}</td>
                     <td className="r num">{rk.median != null ? `${fmt(rk.median)}p` : "—"}</td>
                     <td className="r num">
                       {rk.median != null ? `${fmt(rk.median * rk.qty)}p` : "—"}
@@ -394,9 +290,10 @@ export function Drawer({
               <button
                 type="button"
                 className="btn pri"
+                title="Takes one out of your inventory and adds it to Sold history"
                 onClick={() => sell.mutate({ slug: item.slug })}
               >
-                Sell 1 · {fmt(price)}p
+                Sold one for {fmt(price)}p
               </button>
               {account?.has_session ? (
                 <button
@@ -411,23 +308,12 @@ export function Drawer({
                 <button
                   type="button"
                   className="btn"
-                  title="Connect a warframe.market session on the Listings screen to post orders"
+                  title="Sign in to warframe.market on Listings first"
                   onClick={() => onGoListings?.()}
                 >
-                  Connect to list →
+                  Connect to list
                 </button>
               )}
-              <button
-                type="button"
-                className="btn warn"
-                title="Remove this item from your inventory"
-                onClick={() => {
-                  remove.mutate(item.slug);
-                  onClose();
-                }}
-              >
-                Remove
-              </button>
             </>
           ) : (
             <button
@@ -440,7 +326,7 @@ export function Drawer({
           )}
           <button
             type="button"
-            className="btn"
+            className="btn text"
             disabled={item.on_watchlist}
             onClick={() =>
               watch.mutate({
@@ -449,29 +335,37 @@ export function Drawer({
               })
             }
           >
-            {item.on_watchlist ? "On watchlist" : "Add to watchlist"}
+            {item.on_watchlist ? "On your watchlist" : "Add to watchlist"}
           </button>
           {onGoMarket ? (
             <button
               type="button"
-              className="btn"
-              title="See this item's live warframe.market sellers in the Market screen"
+              className="btn text"
+              title="See who sells it"
               onClick={() => onGoMarket(item.slug)}
             >
               Market
             </button>
           ) : null}
-          <button
-            type="button"
-            className="btn"
-            title="Open this item's wiki page in an in-app window"
-            onClick={() => openWiki(item.display_name)}
-          >
-            Wiki ↗
+          <button type="button" className="btn text" onClick={() => openWiki(item.display_name)}>
+            Wiki
           </button>
+          {owned ? (
+            <button
+              type="button"
+              className="btn text warn"
+              title="Remove it from your inventory"
+              onClick={() => {
+                remove.mutate(item.slug);
+                onClose();
+              }}
+            >
+              Remove
+            </button>
+          ) : null}
         </div>
-      </div>
+      </SidePanel>
       {listing ? <ListingForm slug={item.slug} onClose={() => setListing(false)} /> : null}
-    </Scrim>
+    </>
   );
 }

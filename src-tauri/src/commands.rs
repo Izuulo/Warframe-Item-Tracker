@@ -2398,6 +2398,12 @@ pub struct StartupStatus {
     pub db_path: Option<String>,
 }
 
+/// The wallpaper's colors for the Wallpaper theme; `None` hides that theme.
+#[tauri::command]
+pub fn wallpaper_colors() -> Option<crate::wallpaper_colors::WallpaperColors> {
+    crate::wallpaper_colors::current()
+}
+
 /// Which mode is the app in? The frontend's Boot gate calls this before
 /// mounting anything that would invoke a State-backed command.
 #[tauri::command]

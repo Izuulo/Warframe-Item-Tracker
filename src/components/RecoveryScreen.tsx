@@ -4,7 +4,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useState } from "react";
 import { recoveryBackupDb, recoveryResetDb } from "../lib/api";
-import { TitleBar } from "./TitleBar";
+import { WindowControls } from "./WindowControls";
 
 export function RecoveryScreen({ error, dbPath }: { error: string; dbPath: string | null }) {
   const [backedUpTo, setBackedUpTo] = useState<string | null>(null);
@@ -37,16 +37,17 @@ export function RecoveryScreen({ error, dbPath }: { error: string; dbPath: strin
 
   return (
     <div className="win">
-      <TitleBar />
+      <div className="topbar" data-tauri-drag-region />
+      <WindowControls />
       <div className="recovery">
         <section className="tpanel recovery-panel">
           <div className="tpanel-h">
-            <h3>Database failed to open</h3>
+            <h3>WFIT can't open its database</h3>
           </div>
           <div className="recovery-body">
             <p>
-              WFIT couldn't start because its database failed to open or migrate. Your data file has{" "}
-              <b>not</b> been changed.
+              Your data has <b>not</b> been changed. Make a backup first, then start over with an
+              empty database if you need to.
             </p>
             <pre className="recovery-err">{error}</pre>
             {dbPath ? (
@@ -56,12 +57,12 @@ export function RecoveryScreen({ error, dbPath }: { error: string; dbPath: strin
             ) : null}
             <div className="recovery-actions">
               <button type="button" className="btn pri" disabled={busy} onClick={backup}>
-                {busy && !armed ? "Backing up…" : "Back up current DB file"}
+                {busy && !armed ? "Backing up…" : "Back up"}
               </button>
               {armed ? (
                 <>
                   <button type="button" className="btn warn" disabled={busy} onClick={reset}>
-                    {busy ? "Resetting…" : "Confirm reset & restart"}
+                    {busy ? "Working…" : "Start over now"}
                   </button>
                   <button
                     type="button"
@@ -79,7 +80,7 @@ export function RecoveryScreen({ error, dbPath }: { error: string; dbPath: strin
                   disabled={busy}
                   onClick={() => setArmed(true)}
                 >
-                  Reset database…
+                  Start over…
                 </button>
               )}
               <button type="button" className="btn" onClick={() => getCurrentWindow().close()}>
@@ -88,13 +89,10 @@ export function RecoveryScreen({ error, dbPath }: { error: string; dbPath: strin
             </div>
             {armed ? (
               <p className="muted">
-                Reset moves the current file aside as{" "}
-                <span className="num">wfit.sqlite.broken-…</span> (nothing is deleted) and restarts
-                with a fresh database. Recommended: back up first.
+                Nothing is deleted: the current file is renamed to{" "}
+                <span className="num">wfit.sqlite.broken-…</span> and WFIT restarts empty.
               </p>
-            ) : (
-              <p className="muted">Recommended: back up first, then reset.</p>
-            )}
+            ) : null}
             {backedUpTo ? <p className="recovery-ok num">Backed up to {backedUpTo}</p> : null}
             {actionError ? <p className="recovery-fail">{actionError}</p> : null}
           </div>

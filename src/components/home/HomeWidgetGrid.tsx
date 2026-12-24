@@ -514,7 +514,6 @@ export function HomeWidgetGrid({
               >
                 <div className="hw-card">
                   <div className="hw-h">
-                    <Icon name={def.icon} />
                     {editing ? (
                       <>
                         <span className="hw-t">{def.title}</span>
@@ -525,7 +524,7 @@ export function HomeWidgetGrid({
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={() => removeWidget(it.key)}
                         >
-                          ×
+                          <Icon name="close" />
                         </button>
                       </>
                     ) : def.screen ? (
@@ -535,7 +534,7 @@ export function HomeWidgetGrid({
                         onClick={() => onNavigate(def.screen!)}
                       >
                         {def.title}
-                        <span className="hw-go">→</span>
+                        <Icon name="arrow-right" />
                       </button>
                     ) : (
                       <span className="hw-t">{def.title}</span>
@@ -588,7 +587,6 @@ export function HomeWidgetGrid({
             >
               <div className="hw-card">
                 <div className="hw-h">
-                  <Icon name={dragDef.icon} />
                   <span className="hw-t">{dragDef.title}</span>
                 </div>
                 <DragRender w={dragItem.w} h={dragItem.h} onOpen={onOpen} onNavigate={onNavigate} />
@@ -676,8 +674,7 @@ function AddWidgetModal({
                       aria-pressed={on}
                       onClick={() => onToggle(d.key)}
                     >
-                      <span className="hw-add-chk">{on ? "✓" : ""}</span>
-                      <Icon name={d.icon} />
+                      <span className="hw-add-chk">{on ? <Icon name="check" /> : null}</span>
                       <span className="hw-add-n">{d.title}</span>
                     </button>
                   );

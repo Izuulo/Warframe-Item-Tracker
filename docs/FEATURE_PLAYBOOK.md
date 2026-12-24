@@ -59,8 +59,8 @@ Search + filters (the contract in A.5):
 - [ ] Component: `const search = usePageSearch(); const { test } = useMemo(() =>
       compileQuery(search, schema), [search]); rows.filter(test)`. A tab inside a screen
       compiles its own schema against `usePageSearch()` (e.g. Listings "Recommended").
-- [ ] Non-text axes (category, sort) use `Chip` rows (`.mkt-filters`, Market-style: All ·
-      Warframe · Weapon · Set · Mod · Arcane) and/or `Dropdown` — not bespoke controls.
+- [ ] Non-text axes (category, sort) use `Chip`, `Dropdown` or `FilterMenu` in the `.tools`
+      row — not bespoke controls.
 
 Rendering (reuse primitives from `src/components/ui.tsx`, never hand-roll markup):
 - [ ] Item cell = `ItemName` (glyph + name + sub + `ItemTags`). Row = `<tr {...rowAction(()
@@ -72,33 +72,14 @@ Rendering (reuse primitives from `src/components/ui.tsx`, never hand-roll markup
 - [ ] Numbers via `fmt`/`fmtK`/`pct`; colors via theme classes (`pos`/`neg`/`muted`,
       `t-*` tiers) — avoid inline color styles. Persist view/filter prefs via `usePersisted`.
 
-Design language (the "connected sheet" idiom — the void-revamp look, 2026-07):
-- **One ruled surface.** Hairlines (`var(--line)`) run edge to edge and MEET other lines —
-  no floating bordered islands, no rules that stop short of the window edge, no margins
-  between a strip's rule and the table under it (that leaves column dividers hanging).
-- Two page variants, chosen per screen in the `App.tsx` content-class switch:
-  - **`content-flush`** (Relics, Sets, Vendors): full-bleed, the table owns its scroll.
-    Layout = `.rtable-wrap` → `.statband` → `.mkt-filters rtable-filters` →
-    `.rtable-scroll` > `table.dtable.rtable` (sticky header, sticky summary `tfoot`,
-    per-cell gridlines). Use for single-table "spreadsheet" screens.
-  - **`content-sheet`** (Inventory, Trends, Arcanes, Listings, Market, Watchlist, Buy
-    List, Ducats, Sold History, Account — see `SHEET_SCREENS` in `App.tsx`): the page scrolls as a
-    whole; panels (`.tpanel`, `.market-hero`) lose their box frames and become full-width
-    bands separated by single rules; control strips (`.filters`, `.mkt-filters`,
-    `.tf-row`, `.tabband`) are ruled bands; `.dtable` cells gain column hairlines. Use
-    for multi-band screens (hero + tables, tabs, sections).
-- **Stat header** = `StatBox` row in `.statband`. The base style is already the fused
-  band (cell dividers + bottom rule, no boxes) — never re-box or gap it. It sits flush
-  (margin 0) on flush/sheet pages, and keeps a 12px bottom margin on padded pages.
-- **Sticky section headers** (`.sec-h`) carry symmetric 12px vertical padding — padding,
-  never margin, so the space travels when pinned and collapsed groups stay evenly ruled.
-- **Forms and primary inputs are still boxes.** A setup/auth form inside a sheet page
-  keeps its frame via `tpanel card` (Listings' sign-in/session cards), and a screen's
-  primary search input stays a floating framed box rather than a band (Market screener —
-  explicit preference, 2026-07-09); give it a `:focus-within` accent frame.
-- When adding a list screen, put it in one of the two variants and eyeball it with the
-  headless rig (`.claude/tools/shot.mjs <Screen>` against `npm run dev`) — the check is
-  literally "does every line reach another line or the window edge".
+Look (the full rules are in `docs/DESIGN.md`):
+- [ ] One `.tools` row for all controls, then a `.statband` if the screen has key numbers, then the
+      table. Lines run edge to edge and meet other lines.
+- [ ] Page variant in `App.tsx`: nothing extra for a normal list screen, `content-flush` when the
+      table owns the scroll (`.rtable`, sticky heading and total), `content-pad` for pages of tiles or
+      settings.
+- [ ] Words, tags and grades without boxes, in sentence case. At most one filled button.
+- [ ] Looked at in dark, light and Wallpaper, at 1000px and at full width.
 
 ---
 

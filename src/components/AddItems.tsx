@@ -13,14 +13,15 @@ import {
 import { useEscape } from "../hooks/useEscape";
 import { clsx, fmt } from "../lib/format";
 import type { CatalogRow } from "../lib/types";
+import { Icon } from "./Icon";
 import { Scrim } from "./ui";
 
 // Which list the picker adds to — follows the screen it was opened from.
 export type AddTarget = "inventory" | "watchlist" | "buy";
 
 const COLUMNS: { cat: string; label: string; grouped: boolean }[] = [
-  { cat: "warframe", label: "Warframe", grouped: true },
-  { cat: "weapon", label: "Weapon", grouped: true },
+  { cat: "warframe", label: "Warframes", grouped: true },
+  { cat: "weapon", label: "Weapons", grouped: true },
   { cat: "set", label: "Sets", grouped: false },
   { cat: "mod", label: "Mods", grouped: false },
   { cat: "arcane", label: "Arcanes", grouped: false },
@@ -119,7 +120,7 @@ const Row = memo(function Row({
         }
       }}
     >
-      <span className="cb">{active ? "✓" : ""}</span>
+      <span className="cb">{active ? <Icon name="check" /> : null}</span>
       {row.thumbnail_url ? (
         <img className="crow-ic" src={row.thumbnail_url} alt="" loading="lazy" />
       ) : null}
@@ -176,10 +177,12 @@ function GroupedColumn({ rows, filter }: { rows: CatalogRow[]; filter: string })
                 }
               }}
             >
-              <span className={clsx("tw", isOpen && "open")}>▸</span>
+              <span className={clsx("tw", isOpen && "open")}>
+                <Icon name="chevron-right" />
+              </span>
               <span className="gn">{name}</span>
               <span className="gc">
-                {activeCount}/{parts.length}
+                {activeCount} of {parts.length}
               </span>
             </div>
             {isOpen
@@ -205,7 +208,7 @@ function Column({ def, filter }: { def: (typeof COLUMNS)[number]; filter: string
       <div className="acol-h">
         <h4>{def.label}</h4>
         <span className="ct">
-          {active}/{rows.length}
+          {fmt(active)} of {fmt(rows.length)}
         </span>
       </div>
       <div className="acol-b">
@@ -278,10 +281,10 @@ export function AddItems({
 
   const info =
     target === "watchlist"
-      ? "Click a row to add/remove it from your watchlist."
+      ? "Click an item to add it or take it off."
       : target === "buy"
-        ? "Click a row to add it to the buy list; use the stepper for quantity."
-        : "Click a row to toggle owned; use the stepper for quantity.";
+        ? "Click an item to add it, then set how many."
+        : "Click what you own, then set how many.";
 
   return (
     <Scrim onClose={onClose}>
@@ -289,15 +292,16 @@ export function AddItems({
         <div className="modal-h">
           <h2>{TITLE[target]}</h2>
           <div className="search">
+            <Icon name="search" />
             <input
               autoFocus
-              placeholder="Filter all columns…"
+              placeholder="Search"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
           </div>
           <button type="button" className="x" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <HandlersCtx.Provider value={handlers}>

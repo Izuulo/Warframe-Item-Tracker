@@ -6,7 +6,7 @@ panel-style board the user can add to (multi-select checklist), remove from,
 to 1×1 … 2×2). Each widget is a glanceable **preview of a screen** — its header
 navigates there, rows inside open the item drawer, and **clicking a tile's body
 focuses it** (the row list uncaps and scrolls in place). The top of the screen
-(`PortfolioHero` + `WorldStrip`) is unchanged.
+(`Overview`: two ruled lines of facts) stays fixed.
 
 Frontend-only. No Rust/DB/command changes; layout is a pure UI preference in
 `localStorage`.
@@ -18,13 +18,13 @@ Frontend-only. No Rust/DB/command changes; layout is a pure UI preference in
   the add-widget checklist modal + the edit-mode **ghost "+" tile**,
   pointer-event drag/move + corner-resize, and the FLIP animation.
 - `src/components/home/widgets.tsx` — the widget **registry** (`WIDGETS` /
-  `WIDGET_MAP`), the shared size-adaptive `WidgetBody`, the `HwRow`/`DeltaChip`
+  `WIDGET_MAP`), the shared size-adaptive `WidgetBody`, the `HwRow`
   primitives, the default layout (`DEFAULT_LAYOUT`), and one component per widget.
 - `src/components/home/selectors.ts` — pure derivation helpers shared by
   widgets (`overMarketListings`, `atTargetWatches`, `oneAwaySets`, `liveCascade`,
   `within`, `sumSales`, `dailyEarnings`). Add cross-widget derivations here,
   not inline in components.
-- `src/routes/Dashboard.tsx` — renders `PortfolioHero` + `WorldStrip` (fixed) then
+- `src/routes/Dashboard.tsx` — renders `Overview` (fixed) then
   `<HomeWidgetGrid>`.
 - `src/theme.css` — all `.hw-*` styles (tile chrome, card body, edit-mode grid
   backdrop, resize grip, ghost tile, delta chip, sparkline, search popover).
@@ -89,12 +89,12 @@ Frontend-only. No Rust/DB/command changes; layout is a pure UI preference in
 
 | Size | Shows |
 |------|-------|
-| 1×1 | headline number (+ delta chip, + sparkline if the widget passes `spark`) |
+| 1×1 | headline number (+ 7-day change, + sparkline if the widget passes `spark`) |
 | 2×1 | headline + stat strip (`cells`) |
 | 1×2 | headline + list (`rows`) |
 | 2×2 | headline + strip + list |
 
-`WidgetBody` props: `big`, `unit`, `bigTone`, `delta` (→ `DeltaChip`), `spark`
+`WidgetBody` props: `big`, `unit`, `bigTone`, `delta` (7-day change, green or red), `spark`
 (→ `MiniArea`, 1×1 only), `sub`, `cells: {k,v,tone}[]`, `rows: ReactNode[]`, and
 four state props. It auto-decides which blocks to show from `w`/`h`.
 
@@ -123,10 +123,10 @@ truthy `slug` + `onOpen` opens the item drawer; with neither it renders as a
 **static line** (`.hw-row-static`: no button, no hover, default cursor). Never
 wire a row to `onOpen("")`.
 
-**Color is semantic + data-viz** (intentional — the app chrome is monochrome):
-toned numbers (`pos`/`neg`/`hot`), the green/red `DeltaChip`, sparklines
+**Color is for meaning and charts only:**
+toned numbers (`pos`/`neg`/`hot`), the green or red 7-day change, sparklines
 (`Spark`/`MiniArea` from `components/charts.tsx`, colored by trend), and
-tier-edged item glyphs (`Glyph` from `components/ui.tsx`). No per-widget accent
+item pictures (`Glyph` from `components/ui.tsx`). No per-widget accent
 colors. A few widgets keep a custom body (`MarketPulse` shows its index chart at
 all tall sizes; `MarketSearch` is a live search input — results render inline
 when the tile is ≥2 tall, else as a popover under the input (`.hw-search-pop`),

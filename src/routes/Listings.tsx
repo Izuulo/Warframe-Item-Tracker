@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Dropdown, type DropdownOption } from "../components/Dropdown";
+import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import { ListingForm } from "../components/ListingForm";
 import { Chip, Glyph, ItemName, Scrim, StatBox, TableStatus, rowAction } from "../components/ui";
@@ -24,7 +25,7 @@ import {
 } from "../hooks/queries";
 import { useEscape } from "../hooks/useEscape";
 import { wfmRepricePreview } from "../lib/api";
-import { CATEGORY_LABELS, clsx, fmt, syncListingsNote } from "../lib/format";
+import { CATEGORY_LABELS, clsx, fmt, kindOf, syncListingsNote } from "../lib/format";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
 import { listingsSchema, recommendationsSchema } from "../lib/searchSchemas";
@@ -33,7 +34,7 @@ import type { InventoryRow, ListingRow, RepriceRow } from "../lib/types";
 
 // Sort axes for the Recommended tab.
 const REC_SORTS: readonly DropdownOption[] = [
-  ["value", "Est. value"],
+  ["value", "Value"],
   ["volume", "Volume"],
   ["price", "Price"],
 ];
@@ -41,11 +42,11 @@ const REC_SORTS: readonly DropdownOption[] = [
 // Category chips for the Recommended tab — same order/labels as the Market screener.
 const REC_CATEGORIES = ["all", "warframe", "weapon", "set", "mod", "arcane"] as const;
 
-// UI status segment → warframe.market API status; "Offline" = invisible.
+// warframe.market status names, as they read here.
 const STATUS_OPTS = [
   { api: "invisible", label: "Invisible", dot: "offline" },
   { api: "online", label: "Online", dot: "online" },
-  { api: "ingame", label: "In Game", dot: "ingame" },
+  { api: "ingame", label: "In game", dot: "ingame" },
 ] as const;
 
 /** A pickable row (shared by the owned list and the catalog fallback). */
@@ -59,14 +60,14 @@ function PickRow({
 }: {
   slug: string;
   name: string;
-  sub: string;
+  sub?: string;
   plat: number | null;
   thumb: string | null;
   onPick: (slug: string) => void;
 }) {
   return (
     <button type="button" className="sr-row" onClick={() => onPick(slug)}>
-      <Glyph name={name} plat={plat} thumb={thumb} />
+      <Glyph thumb={thumb} />
       <span className="sr-i">
         <span className="sr-n">{name}</span>
         <span className="sr-s">{sub}</span>
@@ -121,21 +122,17 @@ function NewListingModal({
           <h2>New listing</h2>
           <span style={{ flex: 1 }} />
           <button type="button" className="x" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
-        <div className="search" style={{ margin: 14 }}>
-          <input
-            autoFocus
-            placeholder="Filter your inventory…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
+        <div className="search np-search">
+          <Icon name="search" />
+          <input autoFocus placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="np-list">
           {empty ? (
             <div className="sr-empty">
-              {query ? "Nothing matches — try fewer letters." : "Your inventory is empty."}
+              {query ? "Nothing matches. Try fewer letters." : "Your inventory is empty."}
             </div>
           ) : null}
           {owned.map((r) => (
@@ -143,7 +140,7 @@ function NewListingModal({
               key={r.slug}
               slug={r.slug}
               name={r.display_name}
-              sub={`${r.part_type} · ${CATEGORY_LABELS[r.category]} · own ×${r.qty}`}
+              sub={`${kindOf(r.part_type, r.category)}, you own ${r.qty}`}
               plat={r.median_plat}
               thumb={r.thumbnail_url}
               onPick={onPick}
@@ -155,7 +152,7 @@ function NewListingModal({
               key={r.slug}
               slug={r.slug}
               name={r.display_name}
-              sub={`${r.part_type} · ${CATEGORY_LABELS[r.category]}`}
+              sub={kindOf(r.part_type, r.category)}
               plat={r.median_plat}
               thumb={r.thumbnail_url}
               onPick={onPick}
@@ -180,21 +177,20 @@ function SignInCard() {
   };
 
   return (
-    <div className="tpanel card" style={{ maxWidth: 520 }}>
+    <div className="tpanel">
       <div className="tpanel-h">
         <h3>Connect warframe.market</h3>
-        <span style={{ flex: 1 }} />
-        <span className="muted">Step 1 of 2</span>
+        <span className="meta">Step 1 of 2</span>
       </div>
-      <div className="content" style={{ padding: 14 }}>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Mirrors your warframe.market <b>listings</b>, read-only. Enter your profile name — or
-          paste your profile URL if the name alone doesn't find you.
+      <div className="card-b">
+        <p className="muted">
+          Shows your warframe.market listings here, read-only. Enter your profile name, or paste
+          your profile link if the name alone doesn't find you.
         </p>
-        <div className="search" style={{ marginBottom: 8 }}>
+        <div className="search">
           <input
             autoFocus
-            placeholder="profile name or warframe.market/profile/… URL"
+            placeholder="Profile name or link"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && submit()}
@@ -206,13 +202,9 @@ function SignInCard() {
           disabled={!username.trim() || connect.isPending}
           onClick={submit}
         >
-          {connect.isPending ? "Checking…" : "Next →"}
+          {connect.isPending ? "Checking…" : "Next"}
         </button>
-        {connect.isError ? (
-          <div className="conn-note" style={{ marginTop: 8 }}>
-            {(connect.error as Error).message}
-          </div>
-        ) : null}
+        {connect.isError ? <div className="neg">{(connect.error as Error).message}</div> : null}
       </div>
     </div>
   );
@@ -229,35 +221,32 @@ function SessionCard({ onSkip }: { onSkip: () => void }) {
   };
 
   return (
-    <div className="tpanel card" style={{ maxWidth: 560 }}>
+    <div className="tpanel">
       <div className="tpanel-h">
         <h3>Add a session token</h3>
-        <span style={{ flex: 1 }} />
-        <span className="muted">Step 2 of 2 · optional</span>
+        <span className="meta">Step 2 of 2, optional</span>
       </div>
-      <div className="content" style={{ padding: 14 }}>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Optional. Paste your warframe.market <b>JWT</b> cookie to manage orders (create, edit,
-          delete, status) and see invisible ones. Stored in your OS keychain, never the database.
+      <div className="card-b">
+        <p className="muted">
+          Paste your warframe.market <b>JWT</b> cookie to create, edit and delete orders, and to see
+          invisible ones. It is kept in your system keychain, never in the database.
         </p>
-        <div className="grp" style={{ paddingLeft: 0 }}>
-          Where to find your JWT
-        </div>
-        <ol className="muted" style={{ margin: "4px 0 12px", paddingLeft: 18, lineHeight: 1.6 }}>
+        <ol className="muted">
           <li>
             Log in to <b>warframe.market</b> in your browser.
           </li>
           <li>
-            DevTools (<b>F12</b>) → <b>Application</b> / <b>Storage</b> → <b>Cookies</b> →{" "}
+            Press <b>F12</b>, open <b>Application</b> (or <b>Storage</b>), then <b>Cookies</b>, then{" "}
             <b>warframe.market</b>.
           </li>
           <li>
-            Copy the <b>JWT</b> cookie value (starts <code>eyJ…</code>), paste it below.
+            Copy the value of the <b>JWT</b> cookie (it starts with <code>eyJ</code>) and paste it
+            here.
           </li>
         </ol>
-        <div className="search" style={{ marginBottom: 8 }}>
+        <div className="search">
           <input
-            placeholder="paste JWT (eyJ…)"
+            placeholder="JWT"
             value={jwt}
             onChange={(e) => setJwt(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && submit()}
@@ -273,13 +262,11 @@ function SessionCard({ onSkip }: { onSkip: () => void }) {
             {setSession.isPending ? "Validating…" : "Finish"}
           </button>
           <button type="button" className="btn" onClick={onSkip} disabled={setSession.isPending}>
-            Skip — stay read-only
+            Stay read-only
           </button>
         </div>
         {setSession.isError ? (
-          <div className="conn-note" style={{ marginTop: 8 }}>
-            {(setSession.error as Error).message}
-          </div>
+          <div className="neg">{(setSession.error as Error).message}</div>
         ) : null}
       </div>
     </div>
@@ -293,10 +280,9 @@ function RepricePanel({ rows, onClose }: { rows: RepriceRow[]; onClose: () => vo
   return (
     <div className="tpanel">
       <div className="tpanel-h">
-        <h3>Reprice to best — review changes</h3>
-        <span style={{ flex: 1 }} />
+        <h3>Set best prices</h3>
         <button type="button" className="x" onClick={onClose}>
-          ✕
+          <Icon name="close" />
         </button>
       </div>
       <table className="dtable">
@@ -305,7 +291,7 @@ function RepricePanel({ rows, onClose }: { rows: RepriceRow[]; onClose: () => vo
             <th>Item</th>
             <th className="r">Current</th>
             <th className="r">New</th>
-            <th className="r">Δ</th>
+            <th className="r">Change</th>
           </tr>
         </thead>
         <tbody>
@@ -317,9 +303,8 @@ function RepricePanel({ rows, onClose }: { rows: RepriceRow[]; onClose: () => vo
                 <td>
                   <ItemName
                     name={r.display_name}
-                    plat={r.new_price}
                     thumb={r.thumbnail_url}
-                    sub={r.part_type}
+                    sub={kindOf(r.part_type)}
                   />
                 </td>
                 <td className="r num">{fmt(r.current_price)}p</td>
@@ -341,7 +326,7 @@ function RepricePanel({ rows, onClose }: { rows: RepriceRow[]; onClose: () => vo
       </table>
       <div className="modal-f">
         <div className="info">
-          {changes.length} will change · {rows.length - changes.length} unchanged
+          {changes.length} will change, {rows.length - changes.length} stay the same
         </div>
         <span className="sp" style={{ flex: 1 }} />
         {apply.isError ? (
@@ -459,90 +444,79 @@ function RecommendedTable({
 
   return (
     <>
-      <div className="mkt-filters">
+      <div className="tools">
         {REC_CATEGORIES.map((c) => (
           <Chip key={c} active={cat === c} count={counts[c] ?? 0} onClick={() => setCat(c)}>
             {c === "all" ? "All" : CATEGORY_LABELS[c]}
           </Chip>
         ))}
-        <span className="sp" style={{ flex: 1 }} />
-        <span className="sortlbl">sort</span>
-        <Dropdown
-          icon="sort"
-          value={sort}
-          options={REC_SORTS}
-          onChange={(v) => setSort(v as "value" | "volume" | "price")}
-          align="right"
-          title="Sort recommendations"
-        />
-      </div>
-      <div className="tpanel">
-        <div className="tpanel-h">
-          <h3>
-            Recommended to list
-            {view.length ? ` · ${view.length} · ~${fmt(totalEst)}p` : ""}
-          </h3>
-          <span style={{ flex: 1 }} />
-          <button
-            type="button"
-            className="btn sm"
-            style={{ marginRight: 8 }}
-            disabled={refreshing}
-            title="Re-fetch prices for every owned item, then rebuild the recommendations"
-            onClick={() => redo.mutate()}
-          >
-            {refreshing ? "Refreshing…" : "Refresh"}
-          </button>
-          {confirmAll ? (
-            <span className="lf-actions">
-              <span className="muted" style={{ marginRight: 8 }}>
-                List all {view.length} (~{fmt(totalEst)}p)?
-              </span>
-              <button type="button" className="btn pri sm" disabled={bulkRunning} onClick={listAll}>
-                {bulkRunning ? "Listing…" : "Confirm"}
-              </button>
-              <button
-                type="button"
-                className="btn sm"
-                disabled={bulkRunning}
-                onClick={() => setConfirmAll(false)}
-              >
-                Cancel
-              </button>
+        <span className="sp" />
+        {confirmAll ? (
+          <>
+            <span className="muted">
+              List all {view.length} for about {fmt(totalEst)}p?
             </span>
-          ) : (
+            <button type="button" className="btn pri sm" disabled={bulkRunning} onClick={listAll}>
+              {bulkRunning ? "Listing…" : "List all"}
+            </button>
             <button
               type="button"
-              className="btn pri sm"
+              className="btn sm"
+              disabled={bulkRunning}
+              onClick={() => setConfirmAll(false)}
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <Dropdown
+              icon="sort"
+              value={sort}
+              options={REC_SORTS}
+              onChange={(v) => setSort(v as "value" | "volume" | "price")}
+              align="right"
+              title="Sort recommendations"
+            />
+            <button
+              type="button"
+              className="btn sm text"
+              disabled={refreshing}
+              title="Fetch fresh prices for every owned item, then rebuild this list"
+              onClick={() => redo.mutate()}
+            >
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+            <button
+              type="button"
+              className="btn sm"
               disabled={!session || view.length === 0}
               title={writeHint}
               onClick={() => setConfirmAll(true)}
             >
-              List all recommended
+              List all
             </button>
-          )}
-        </div>
+          </>
+        )}
+      </div>
+      <div className="tpanel">
         {refreshing ? (
-          <div className="upd-prog" style={{ margin: "0 0 8px" }}>
+          <div className="upd-prog">
             <div
               className={clsx("upd-prog-fill", !refreshPct && "indeterminate")}
               style={refreshPct ? { width: refreshPct } : undefined}
             />
           </div>
         ) : null}
-        {bulkErr ? (
-          <div className="conn-note neg" style={{ margin: "0 0 8px" }}>
-            Couldn't list everything: {bulkErr}
-          </div>
-        ) : null}
+        {bulkErr ? <div className="conn-note neg">Couldn't list everything: {bulkErr}</div> : null}
         <table className="dtable">
           <thead>
             <tr>
               <th>Item</th>
-              <th className="r">Avg/day</th>
+              <th className="r">Sold a day</th>
               <th className="r">Suggested</th>
               <th className="r">Qty</th>
-              <th className="r">Est. value</th>
+              <th className="r">Value</th>
               <th className="r">List</th>
             </tr>
           </thead>
@@ -554,7 +528,7 @@ function RecommendedTable({
                 error={isError}
                 emptyText={
                   rows.length === 0
-                    ? "Nothing to recommend right now. Items show up here once they're owned, liquid (10+/day), worth more as plat than ducats, and not already listed."
+                    ? "Nothing to recommend right now. Items show up here when you own them, 10 or more sell a day, they are worth more as plat than as ducats, and you haven't listed them yet."
                     : "No recommendations match the current filters."
                 }
               />
@@ -564,9 +538,8 @@ function RecommendedTable({
                   <td>
                     <ItemName
                       name={r.rank != null ? `${r.display_name} (rank ${r.rank})` : r.display_name}
-                      plat={r.suggested_price}
                       thumb={r.thumbnail_url}
-                      sub={r.part_type}
+                      sub={kindOf(r.part_type, r.category)}
                       tags={<ItemTags trend={r.trend} vaulted={false} />}
                     />
                   </td>
@@ -584,7 +557,7 @@ function RecommendedTable({
                     ) : (
                       <button
                         type="button"
-                        className="btn sm pri"
+                        className="btn sm"
                         title="Review and post a sell order at the suggested price"
                         onClick={() => onList(r.slug, r.rank ?? undefined)}
                       >
@@ -656,6 +629,7 @@ export function Listings({
     (l) => l.market_low != null && (l.your_price ?? 0) > l.market_low,
   ).length;
   const dot = STATUS_OPTS.find((o) => o.api === account.status)?.dot ?? "offline";
+  const expiry = expiresAt?.toLocaleDateString();
 
   const toggleVisible = (l: ListingRow) =>
     update.mutate({
@@ -667,47 +641,55 @@ export function Listings({
 
   return (
     <>
-      <div className="conn">
-        <span className={clsx("cdot", dot)} />
-        <span className="cinfo">
-          <b>{account.username}</b>
-          {expired ? " · session expired" : session ? " · session active" : " · public · read-only"}
-          {session && expiresAt ? (
-            <span className="muted"> · expires {expiresAt.toLocaleDateString()}</span>
-          ) : null}
+      <div className="tools">
+        <Chip active={tab === "mine"} onClick={() => setTab("mine")}>
+          My listings
+        </Chip>
+        <Chip active={tab === "recommended"} onClick={() => setTab("recommended")}>
+          Recommended
+        </Chip>
+        <span className="sp" />
+        <span
+          className="conn-who"
+          title={session && expiry ? `Signed in until ${expiry}` : undefined}
+        >
+          <span className={clsx("cdot", dot)} />
+          {account.username}
         </span>
-        <span className="seg" title={writeHint}>
-          {STATUS_OPTS.map((o) => (
-            <button
-              key={o.api}
-              type="button"
-              className="segb"
-              aria-pressed={account.status === o.api}
-              disabled={!session || setStatus.isPending}
-              onClick={() => setStatus.mutate(o.api)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </span>
-        <span style={{ flex: 1 }} />
-        {!session && sessionDismissed ? (
-          <button type="button" className="btn sm" onClick={() => setSessionDismissed(false)}>
+        {session ? (
+          <Dropdown
+            value={account.status ?? "invisible"}
+            options={STATUS_OPTS.map((o) => [o.api, o.label] as const)}
+            onChange={(v) => setStatus.mutate(v)}
+            disabled={setStatus.isPending}
+            align="right"
+            title="How others see you on warframe.market"
+          />
+        ) : sessionDismissed ? (
+          <button type="button" className="btn sm text" onClick={() => setSessionDismissed(false)}>
             Add session token
           </button>
-        ) : null}
+        ) : (
+          <span className="muted">{expired ? "Session expired" : "Read-only"}</span>
+        )}
         <button
           type="button"
-          className="btn pri sm"
-          disabled={!session}
-          title={writeHint}
-          onClick={() => setPicking(true)}
+          className="btn sm text"
+          onClick={() =>
+            sync.mutate(undefined, {
+              onSuccess: (r) => pushToast(syncListingsNote(r), "info"),
+            })
+          }
+          disabled={sync.isPending}
         >
-          + New listing
+          {sync.isPending ? "Syncing…" : "Sync"}
+        </button>
+        <button type="button" className="btn sm text" onClick={() => signout.mutate()}>
+          Disconnect
         </button>
         <button
           type="button"
-          className="btn sm"
+          className="btn sm text"
           disabled={!session || repricing || listings.length === 0}
           title={writeHint}
           onClick={async () => {
@@ -724,17 +706,11 @@ export function Listings({
         <button
           type="button"
           className="btn sm"
-          onClick={() =>
-            sync.mutate(undefined, {
-              onSuccess: (r) => pushToast(syncListingsNote(r), "info"),
-            })
-          }
-          disabled={sync.isPending}
+          disabled={!session}
+          title={writeHint}
+          onClick={() => setPicking(true)}
         >
-          {sync.isPending ? "Syncing…" : "Sync"}
-        </button>
-        <button type="button" className="btn sm" onClick={() => signout.mutate()}>
-          Disconnect
+          New listing
         </button>
       </div>
 
@@ -748,41 +724,19 @@ export function Listings({
 
       {expired ? (
         <div className="conn-note">
-          Your warframe.market session has expired
-          {expiresAt ? ` (${expiresAt.toLocaleDateString()})` : ""}. Paste a fresh JWT below to keep
-          creating, editing, and selling orders.
+          Your warframe.market session expired{expiry ? ` on ${expiry}` : ""}. Paste a fresh token
+          to keep managing your orders.
         </div>
       ) : expiringSoon ? (
         <div className="conn-note">
-          Your warframe.market session expires in {daysLeft} day{daysLeft === 1 ? "" : "s"} (
-          {expiresAt?.toLocaleDateString()}). Disconnect and reconnect to refresh it with a new JWT.
+          Your warframe.market session ends in {daysLeft} day{daysLeft === 1 ? "" : "s"}. Disconnect
+          and connect again to renew it.
         </div>
       ) : null}
 
       {!session && !sessionDismissed ? (
         <SessionCard onSkip={() => setSessionDismissed(true)} />
       ) : null}
-
-      <div className="tabband">
-        <div className="seg">
-          <button
-            type="button"
-            className="segb"
-            aria-pressed={tab === "mine"}
-            onClick={() => setTab("mine")}
-          >
-            My listings
-          </button>
-          <button
-            type="button"
-            className="segb"
-            aria-pressed={tab === "recommended"}
-            onClick={() => setTab("recommended")}
-          >
-            Recommended
-          </button>
-        </div>
-      </div>
 
       {tab === "recommended" ? (
         <RecommendedTable
@@ -822,10 +776,10 @@ export function Listings({
                     error={isError}
                     emptyText={
                       <>
-                        No sell orders found. Hit <b>Sync</b> to refresh from warframe.market
+                        No sell orders found. Press <b>Sync</b> to check warframe.market again
                         {session ? (
                           <>
-                            , or <b>+ New listing</b> to post one.
+                            , or <b>New listing</b> to post one.
                           </>
                         ) : (
                           "."
@@ -848,9 +802,8 @@ export function Listings({
                         <td>
                           <ItemName
                             name={l.display_name}
-                            plat={l.your_price}
                             thumb={l.thumbnail_url}
-                            sub={l.part_type}
+                            sub={kindOf(l.part_type)}
                             tags={<ItemTags trend={l.trend} vaulted={l.is_vaulted} />}
                           />
                         </td>
@@ -860,13 +813,13 @@ export function Listings({
                         <td className="r num">{fmt(l.market_low)}p</td>
                         <td>
                           {!l.visible ? (
-                            <span className="badge">hidden</span>
+                            <span className="muted">Hidden</span>
                           ) : l.market_low == null ? (
                             <span className="muted">—</span>
                           ) : best ? (
-                            <span className="badge at">best</span>
+                            <span className="pos">Best</span>
                           ) : (
-                            <span className="badge above">+{fmt(over)}p over</span>
+                            <span className="neg">{fmt(over)}p over</span>
                           )}
                         </td>
                         <td

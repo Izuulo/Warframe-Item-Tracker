@@ -1,8 +1,8 @@
-// Shared table machinery: click-to-sort column state and load-more paging.
+// Shared table machinery: click-to-sort column state, and drawing a long list in parts.
 // Pairs with the presentational <SortTh> in components/ui.tsx. Each screen
 // declares its own column-key union + ascending comparators; the cycle and
 // persistence are handled here so no screen reimplements them.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePersistedJSON } from "../lib/persist";
 
 export interface ColSort<K extends string> {
@@ -52,4 +52,32 @@ export function usePaged<T>(items: T[], page = 50, resetKey?: unknown) {
     total: items.length,
     more: () => setLimit((l) => l + page),
   };
+}
+
+/** Like `usePaged`, without the button: the list grows by itself as you scroll. Put
+ *  `mark` as the ref of the last row drawn, `scroller` being the element (a selector)
+ *  that scrolls it. */
+export function useGrowing<T>(items: T[], page: number, scroller: string, resetKey: unknown) {
+  const [limit, setLimit] = useState(page);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: start over only when the filter/sort key changes
+  useEffect(() => setLimit(page), [resetKey, page]);
+  const watching = useRef<IntersectionObserver | null>(null);
+  const mark = useCallback(
+    (row: Element | null) => {
+      watching.current?.disconnect();
+      watching.current = null;
+      if (!row) return;
+      // Counts from 1500px before the row comes into view, and still counts once it is
+      // far above: the scrollbar can be dragged straight past it.
+      watching.current = new IntersectionObserver(
+        (seen) => {
+          if (seen.some((e) => e.isIntersecting)) setLimit((l) => l + page);
+        },
+        { root: row.closest(scroller), rootMargin: "1000000px 0px 1500px 0px" },
+      );
+      watching.current.observe(row);
+    },
+    [page, scroller],
+  );
+  return { visible: items.slice(0, limit), hasMore: items.length > limit, mark };
 }

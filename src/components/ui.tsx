@@ -1,27 +1,14 @@
 // Small shared presentational primitives used across screens.
 import { memo, useEffect } from "react";
-import { clsx, glyph, tier } from "../lib/format";
+import { clsx } from "../lib/format";
 
 // Ref-counted background-scroll lock: while any Scrim is mounted, the page's
 // scroll container is frozen so the wheel scrolls the modal, not the page behind.
 let scrimLocks = 0;
 
-/** The tier-edged item chip: the real warframe.market icon when available,
- *  falling back to a 2-letter monogram. */
-export const Glyph = memo(function Glyph({
-  name,
-  plat,
-  thumb,
-}: {
-  name: string;
-  plat: number | null | undefined;
-  thumb?: string | null;
-}) {
-  return (
-    <span className={clsx("gl", `t-${tier(plat)}`, thumb && "gl-img")}>
-      {thumb ? <img src={thumb} alt="" loading="lazy" /> : glyph(name)}
-    </span>
-  );
+/** An item's picture from warframe.market. Items without one keep the space, so names line up. */
+export const Glyph = memo(function Glyph({ thumb }: { thumb?: string | null }) {
+  return <span className="gl">{thumb ? <img src={thumb} alt="" loading="lazy" /> : null}</span>;
 });
 
 export function StatBox({
@@ -49,48 +36,61 @@ export function StatBox({
   );
 }
 
+/** One number inside a `.dgrid`: what it is, the value, and a few words beside it. */
+export function Fact({ k, v, more }: { k: string; v: React.ReactNode; more?: string | null }) {
+  return (
+    <div className="cell">
+      <div className="k">{k}</div>
+      <div className="v num">
+        {v ?? <span className="muted">—</span>}
+        {more ? <span className="u"> {more}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 export function Chip({
   active,
+  title,
   onClick,
   children,
   count,
 }: {
   active?: boolean;
+  title?: string;
   onClick?: () => void;
   children: React.ReactNode;
   count?: number;
 }) {
   return (
-    <button type="button" className="chip" aria-pressed={!!active} onClick={onClick}>
+    <button type="button" className="chip" title={title} aria-pressed={!!active} onClick={onClick}>
       {children}
       {count != null ? <span className="n">{count}</span> : null}
     </button>
   );
 }
 
-/** The item name cell used by every table screen: tier glyph + display name
+/** The item name cell used by every table screen: picture + display name
  *  (+ inline tags) over a muted sub line. One component instead of the same
  *  .dnm/.di markup copy-pasted per route. */
 export function ItemName({
   name,
-  plat,
   thumb,
   sub,
   tags,
   noGlyph,
 }: {
   name: string;
-  plat: number | null | undefined;
   thumb?: string | null;
   sub?: React.ReactNode;
   tags?: React.ReactNode;
-  /** Plain-text cell — skip the letter/thumb tile (e.g. relic rows, where the
+  /** Plain-text cell — skip the picture (e.g. relic rows, where the
    *  name itself already carries the tier). */
   noGlyph?: boolean;
 }) {
   return (
     <div className="dnm">
-      {noGlyph ? null : <Glyph name={name} plat={plat} thumb={thumb} />}
+      {noGlyph ? null : <Glyph thumb={thumb} />}
       <div className="di">
         <span className="nm">
           {name}

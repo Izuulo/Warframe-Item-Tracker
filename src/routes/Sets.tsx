@@ -9,7 +9,7 @@ import { setPartsSum } from "../components/SetDrawer";
 import { Chip, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useListedSlugs, useSets } from "../hooks/queries";
 import { useColumnSort } from "../hooks/useTable";
-import { clsx, fmt } from "../lib/format";
+import { CATEGORY_LABELS, clsx, fmt } from "../lib/format";
 import { usePersisted } from "../lib/persist";
 import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
@@ -77,7 +77,10 @@ export function Sets({
 
   const catOptions = useMemo(() => {
     const cats = [...new Set(sets.map((s) => s.category))].sort();
-    return [["all", "All categories"], ...cats.map((c) => [c, c] as const)] as const;
+    return [
+      ["all", "All categories"],
+      ...cats.map((c) => [c, CATEGORY_LABELS[c] ?? c] as const),
+    ] as const;
   }, [sets]);
 
   const stats = useMemo(() => {
@@ -132,11 +135,11 @@ export function Sets({
       <div className="statband">
         <StatBox k="Complete sets" v={fmt(stats.complete)} />
         <StatBox k="One part away" v={fmt(stats.oneAway)} />
-        <StatBox k="Completable value" v={fmt(stats.completableValue)} unit="p" />
-        <StatBox k="Avg completion" v={`${stats.avg.toFixed(0)}%`} />
+        <StatBox k="Worth of complete sets" v={fmt(stats.completableValue)} unit="p" />
+        <StatBox k="Average progress" v={`${stats.avg.toFixed(0)}%`} />
       </div>
 
-      <div className="mkt-filters rtable-filters">
+      <div className="tools">
         {STATE_CHIPS.map(([f, label]) => (
           <Chip
             key={f}
@@ -169,9 +172,15 @@ export function Sets({
                 onSort={sort.cycle}
                 right
               />
-              <SortTh<Col> label="Parts sum" col="sum" sort={sort.sort} onSort={sort.cycle} right />
               <SortTh<Col>
-                label="Δ set−parts"
+                label="Parts price"
+                col="sum"
+                sort={sort.sort}
+                onSort={sort.cycle}
+                right
+              />
+              <SortTh<Col>
+                label="Set over parts"
                 col="delta"
                 sort={sort.sort}
                 onSort={sort.cycle}
@@ -194,10 +203,8 @@ export function Sets({
           <tfoot>
             <tr>
               <td colSpan={6}>
-                <span className="num">{fmt(totals.complete)}</span>/
-                <span className="num">{fmt(view.length)}</span> complete · to finish all{" "}
-                <span className="num">{fmt(totals.toFinish)}p</span> · set value{" "}
-                <span className="num">{fmt(totals.setValue)}p</span>
+                {fmt(totals.complete)} of {fmt(view.length)} complete, {fmt(totals.toFinish)}p to
+                finish the rest, {fmt(totals.setValue)}p in all
               </td>
             </tr>
           </tfoot>
@@ -227,18 +234,18 @@ function Row({
     >
       <td>
         <ItemName
+          noGlyph
           name={s.set_name}
-          plat={s.set_value}
-          sub={s.category}
+          sub={CATEGORY_LABELS[s.category] ?? s.category}
           tags={
             <>
               {s.complete ? (
-                <span className="itag itag-complete" title="all parts owned">
-                  COMPLETE
+                <span className="itag itag-complete" title="You own every part">
+                  Complete
                 </span>
               ) : oneAway ? (
-                <span className="itag itag-oneaway" title="one part missing">
-                  ONE AWAY
+                <span className="itag itag-oneaway" title="One part missing">
+                  One away
                 </span>
               ) : null}
               <ItemTags listed={listed.has(s.set_slug)} />
@@ -266,8 +273,8 @@ function Row({
       <td className={clsx("r num", sum == null && "muted")}>
         {sum != null ? `${fmt(sum)}p` : "—"}
       </td>
-      <td className={clsx("r num", d != null && (d >= 0 ? "pos" : "neg"))}>
-        {d != null ? `${d >= 0 ? "+" : ""}${fmt(d)}p` : <span className="muted">—</span>}
+      <td className={clsx("r num", !d ? "muted" : d > 0 ? "pos" : "neg")}>
+        {d != null ? `${d > 0 ? "+" : ""}${fmt(d)}p` : "—"}
       </td>
     </tr>
   );

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGameScanPreview, useGameScanStatus, useWfmAccount, useWfmSync } from "../hooks/queries";
 import { clsx, syncListingsNote } from "../lib/format";
 import type { ScanDiffRow } from "../lib/types";
@@ -18,8 +18,14 @@ export function SyncNow() {
   const wfmSync = useWfmSync();
   const preview = useGameScanPreview();
   const [diff, setDiff] = useState<ScanDiffRow[] | null>(null);
-  // Outcome of the last run — a muted summary or a neg error; replaced on next sync.
+  // Outcome of the last run: a muted summary that clears itself, or an error that
+  // stays until the next sync.
   const [note, setNote] = useState<{ text: string; neg: boolean } | null>(null);
+  useEffect(() => {
+    if (!note || note.neg) return;
+    const t = setTimeout(() => setNote(null), 8000);
+    return () => clearTimeout(t);
+  }, [note]);
 
   const canListings = !!account?.connected;
   const canScan = !!scan?.supported && !!scan.consented && !!scan.warframe_running;
@@ -30,7 +36,7 @@ export function SyncNow() {
     .join(" + ");
   const title = parts
     ? `Sync ${parts}`
-    : "Nothing to sync — connect warframe.market and/or enable the game scan in Settings";
+    : "Nothing to sync yet. Connect warframe.market or turn on the game scan in Settings.";
 
   const run = async () => {
     setNote(null);
@@ -62,16 +68,7 @@ export function SyncNow() {
   return (
     <>
       {note ? (
-        <span
-          className={clsx("muted", note.neg && "neg")}
-          title={note.text}
-          style={{
-            maxWidth: 240,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
+        <span className={clsx("top-note", note.neg && "neg")} title={note.text}>
           {note.text}
         </span>
       ) : null}

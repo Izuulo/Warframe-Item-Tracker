@@ -3,9 +3,11 @@
 // Clicking a row opens the RelicDrawer (per-refinement EV/ROI + drop table).
 import { useMemo } from "react";
 import { Dropdown } from "../components/Dropdown";
+import { FilterMenu } from "../components/FilterMenu";
+import { VaultedTag } from "../components/ItemTags";
 import { Chip, ItemName, SortTh, TableStatus, rowAction } from "../components/ui";
 import { useImportScannedRelics, useRelicBrowser } from "../hooks/queries";
-import { useColumnSort } from "../hooks/useTable";
+import { useColumnSort, useGrowing } from "../hooks/useTable";
 import { clsx, fmt } from "../lib/format";
 import { usePersisted } from "../lib/persist";
 import { usePageSearch } from "../lib/searchContext";
@@ -22,7 +24,12 @@ const REF_OPTIONS = [
   ["all", "Any refinement"],
   ...REFINEMENTS.map((r) => [r, r] as const),
 ] as const;
-const SQUADS = ["1", "2", "3", "4"] as const;
+const SQUADS = [
+  ["1", "Solo"],
+  ["2", "Squad of 2"],
+  ["3", "Squad of 3"],
+  ["4", "Squad of 4"],
+] as const;
 
 export type OpenRelicFn = (tier: string, name: string) => void;
 
@@ -53,10 +60,9 @@ function burnOrder(a: RelicBrowserRow, b: RelicBrowserRow): number {
 
 type Signal = "set" | "wanted" | "protected" | "vaulted";
 const SIGNAL_CHIPS: [Signal, string, string][] = [
-  ["set", "Completes a set", "shows relics that finish a one-away set"],
-  ["wanted", "Wanted", "drops a watch/buy-list item"],
-  ["protected", "Protected", "flagged do-not-burn"],
-  ["vaulted", "Vaulted", "no longer farmable"],
+  ["set", "Completes a set", "Finishes a set that is one part away"],
+  ["wanted", "Wanted", "Drops something on your watchlist or buy list"],
+  ["vaulted", "Vaulted", "No longer farmable"],
 ];
 
 function matchesSignal(r: RelicBrowserRow, s: Signal): boolean {
@@ -72,8 +78,15 @@ function matchesSignal(r: RelicBrowserRow, s: Signal): boolean {
   }
 }
 
-export function Relics({ onOpenRelic }: { onOpenRelic: OpenRelicFn }) {
-  const [squadStr, setSquad] = usePersisted<(typeof SQUADS)[number]>("wfit-relic-squad", "1");
+export function Relics({
+  openRelic,
+  onOpenRelic,
+}: {
+  /** The relic whose panel is open, marked in the table. */
+  openRelic: { tier: string; name: string } | null;
+  onOpenRelic: OpenRelicFn;
+}) {
+  const [squadStr, setSquad] = usePersisted<string>("wfit-relic-squad", "1");
   const squad = Number(squadStr) || 1;
   const { data: rows = [], isLoading, isError } = useRelicBrowser(squad);
   const importScan = useImportScannedRelics();
@@ -110,6 +123,24 @@ export function Relics({ onOpenRelic }: { onOpenRelic: OpenRelicFn }) {
     return sort.sort ? sort.apply(filtered) : [...filtered].sort(burnOrder);
   }, [rows, test, ownedOnly, tierFilter, refFilter, rareMin, active, sort.sort, sort.apply]);
 
+  // Drawn in parts as you scroll: the whole catalog at once makes opening the screen
+  // and every filter click noticeably slow.
+  const drawn = useGrowing(
+    view,
+    120,
+    ".rtable-scroll",
+    [
+      search,
+      ownedOnly,
+      tierFilter,
+      refFilter,
+      rareMin,
+      signals,
+      sort.sort?.key,
+      sort.sort?.dir,
+    ].join(),
+  );
+
   const totals = useMemo(() => {
     let ownedRelics = 0;
     let ownedQty = 0;
@@ -128,56 +159,72 @@ export function Relics({ onOpenRelic }: { onOpenRelic: OpenRelicFn }) {
 
   return (
     <div className="rtable-wrap">
-      <div className="mkt-filters rtable-filters">
+      <div className="tools">
         <Chip
           active={ownedOnly === "1"}
           onClick={() => setOwnedOnly(ownedOnly === "1" ? "0" : "1")}
         >
           Owned
         </Chip>
-        <Dropdown value={tierFilter} options={TIER_OPTIONS} onChange={setTierFilter} title="Tier" />
-        <Dropdown
-          value={refFilter}
-          options={REF_OPTIONS}
-          onChange={setRefFilter}
-          title="Owned refinement"
-        />
-        <label className="rt-raremin" title="Only relics whose gold (rare) drop sells above this">
-          rare &gt;
-          <input
-            type="number"
-            min={0}
-            placeholder="0"
-            value={rareMinStr === "0" ? "" : rareMinStr}
-            onChange={(e) => setRareMin(e.target.value.trim() || "0")}
-          />
-          p
-        </label>
-        {SIGNAL_CHIPS.map(([s, label]) => (
-          <Chip key={s} active={active.has(s)} onClick={() => toggleSignal(s)}>
+        {SIGNAL_CHIPS.map(([s, label, hint]) => (
+          <Chip key={s} title={hint} active={active.has(s)} onClick={() => toggleSignal(s)}>
             {label}
           </Chip>
         ))}
-        <span className="sp" />
-        <span
-          className="rt-squad"
-          title="Squad size — EV becomes best-of-N when friends run the same relic"
+        <Dropdown value={tierFilter} options={TIER_OPTIONS} onChange={setTierFilter} title="Tier" />
+        <FilterMenu
+          count={
+            Number(refFilter !== "all") + Number(rareMin > 0) + Number(active.has("protected"))
+          }
         >
-          <span className="rt-squad-lbl">Squad</span>
-          {SQUADS.map((n) => (
-            <Chip key={n} active={squadStr === n} onClick={() => setSquad(n)}>
-              {n}
-            </Chip>
-          ))}
-        </span>
-        <Chip
-          active={importScan.isPending}
-          onClick={() => {
-            if (!importScan.isPending) importScan.mutate();
-          }}
+          <label className="fm-row">
+            Refinement
+            <select value={refFilter} onChange={(e) => setRefFilter(e.target.value)}>
+              {REF_OPTIONS.map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="fm-row">
+            Rare drop worth over
+            <span className="fm-num">
+              <input
+                type="number"
+                min={0}
+                placeholder="0"
+                value={rareMinStr === "0" ? "" : rareMinStr}
+                onChange={(e) => setRareMin(e.target.value.trim() || "0")}
+              />
+              p
+            </span>
+          </label>
+          <label className="fm-row">
+            Only protected relics
+            <input
+              type="checkbox"
+              checked={active.has("protected")}
+              onChange={() => toggleSignal("protected")}
+            />
+          </label>
+        </FilterMenu>
+        <span className="sp" />
+        <Dropdown
+          value={squadStr}
+          options={SQUADS}
+          onChange={setSquad}
+          align="right"
+          title="How many of you run the same relic. The value per crack becomes the best of that many drops."
+        />
+        <button
+          type="button"
+          className="chip"
+          disabled={importScan.isPending}
+          onClick={() => importScan.mutate()}
         >
           {importScan.isPending ? "Scanning…" : "Import from game"}
-        </Chip>
+        </button>
       </div>
 
       <div className="rtable-scroll">
@@ -187,13 +234,7 @@ export function Relics({ onOpenRelic }: { onOpenRelic: OpenRelicFn }) {
               <SortTh<Col> label="Relic" col="name" sort={sort.sort} onSort={sort.cycle} />
               <SortTh<Col> label="Tier" col="tier" sort={sort.sort} onSort={sort.cycle} />
               <SortTh<Col> label="Qty" col="qty" sort={sort.sort} onSort={sort.cycle} right />
-              <SortTh<Col>
-                label={squad > 1 ? `EV ×${squad}p` : "EV / crack"}
-                col="ev"
-                sort={sort.sort}
-                onSort={sort.cycle}
-                right
-              />
+              <SortTh<Col> label="Per crack" col="ev" sort={sort.sort} onSort={sort.cycle} right />
               <SortTh<Col>
                 label="Rare drop"
                 col="rare"
@@ -225,19 +266,23 @@ export function Relics({ onOpenRelic }: { onOpenRelic: OpenRelicFn }) {
                 }
               />
             ) : (
-              view.map((r) => (
-                <RelicRow key={`${r.tier}-${r.relic_name}`} r={r} onOpenRelic={onOpenRelic} />
+              drawn.visible.map((r, i) => (
+                <RelicRow
+                  key={`${r.tier}-${r.relic_name}`}
+                  r={r}
+                  mark={drawn.hasMore && i === drawn.visible.length - 1 ? drawn.mark : undefined}
+                  open={openRelic?.tier === r.tier && openRelic.name === r.relic_name}
+                  onOpenRelic={onOpenRelic}
+                />
               ))
             )}
           </tbody>
           <tfoot>
             <tr>
               <td colSpan={8}>
-                <span className="num">{fmt(view.length)}</span> relics ·{" "}
-                <span className="num">{fmt(totals.ownedRelics)}</span> owned (
-                <span className="num">×{fmt(totals.ownedQty)}</span>) · expected{" "}
-                <span className="num">~{fmt(Math.round(totals.ev))}p</span> ·{" "}
-                <span className="num ducat">~{fmt(Math.round(totals.ducats))}</span> ducats
+                {fmt(view.length)} relics, {fmt(totals.ownedRelics)} owned ({fmt(totals.ownedQty)}{" "}
+                in all), worth about {fmt(Math.round(totals.ev))}p or{" "}
+                <span className="ducat">{fmt(Math.round(totals.ducats))}</span> ducats
               </td>
             </tr>
           </tfoot>
@@ -247,54 +292,61 @@ export function Relics({ onOpenRelic }: { onOpenRelic: OpenRelicFn }) {
   );
 }
 
-function RelicRow({ r, onOpenRelic }: { r: RelicBrowserRow; onOpenRelic: OpenRelicFn }) {
+function RelicRow({
+  r,
+  mark,
+  open,
+  onOpenRelic,
+}: {
+  r: RelicBrowserRow;
+  mark?: React.Ref<HTMLTableRowElement>;
+  open: boolean;
+  onOpenRelic: OpenRelicFn;
+}) {
   const scanned = r.stacks.some((s) => s.source === "de_scan");
   return (
     <tr
-      className={clsx("rt-row", r.qty === 0 && "rt-unowned", r.protected && "rt-protected")}
+      ref={mark}
+      className={clsx(
+        "rt-row",
+        open && "on",
+        r.qty === 0 && "rt-unowned",
+        r.protected && "rt-protected",
+      )}
       {...rowAction(() => onOpenRelic(r.tier, r.relic_name))}
     >
       <td>
         <ItemName
           name={r.display_name}
-          plat={null}
           noGlyph
           tags={
             <>
-              {r.vaulted ? (
-                <span className="itag itag-vault" title="vaulted relic — no longer farmable">
-                  VAULT
-                </span>
-              ) : null}
+              {r.vaulted ? <VaultedTag /> : null}
               {r.aya ? (
                 <span
                   className="itag itag-aya"
-                  title="in Varzia's current Prime Resurgence stock — buyable for Aya"
+                  title="In Varzia's current Prime Resurgence stock, for Aya"
                 >
-                  AYA
+                  Aya
                 </span>
               ) : null}
               {r.protected ? (
-                <span className="itag itag-prot" title="protected — flagged do-not-burn">
-                  PROT
+                <span className="itag itag-prot" title="You marked this one not to be cracked">
+                  Protected
                 </span>
               ) : null}
-              {scanned ? (
-                <span className="itag itag-scan" title="imported from the game">
-                  SCAN
-                </span>
-              ) : null}
+              {scanned ? <span className="itag itag-scan">Scanned</span> : null}
             </>
           }
           sub={
             r.qty === 0 ? (
               r.best_reward ? (
                 <>
-                  best: {r.best_reward}
-                  {r.best_reward_plat != null ? ` · ${fmt(r.best_reward_plat)}p` : ""}
+                  {r.best_reward}
+                  {r.best_reward_plat != null ? ` ${fmt(r.best_reward_plat)}p` : ""}
                 </>
               ) : (
-                <span className="muted">no priced drops</span>
+                "No priced drops"
               )
             ) : undefined
           }
@@ -305,16 +357,16 @@ function RelicRow({ r, onOpenRelic }: { r: RelicBrowserRow; onOpenRelic: OpenRel
           side by side. Full refinement names so the label needs no decoding. */}
       <td className="r num rt-qty">
         {r.qty === 0 ? (
-          <span className="muted">×0</span>
+          <span className="muted">—</span>
         ) : (
           r.stacks.map((s) => (
             <div key={s.refinement}>
-              <span className="rt-ref">{s.refinement}</span> ×{s.qty}
+              <span className="rt-ref">{s.refinement}</span> {s.qty}
             </div>
           ))
         )}
       </td>
-      <td className={clsx("r num", r.ev_plat === 0 && "muted")}>~{fmt(Math.round(r.ev_plat))}p</td>
+      <td className={clsx("r num", r.ev_plat === 0 && "muted")}>{fmt(Math.round(r.ev_plat))}p</td>
       <td className="r num">
         {r.rare_plat != null ? (
           <span className="rt-rare" title={r.rare_reward ?? undefined}>
@@ -335,14 +387,10 @@ function RelicRow({ r, onOpenRelic }: { r: RelicBrowserRow; onOpenRelic: OpenRel
         )}
       </td>
       <td>
-        {r.sets.length > 0 || r.wanted ? (
-          <span className="rt-signals">
-            {r.sets.length > 0 ? <span className="crk-badge set">SET</span> : null}
-            {r.wanted ? <span className="crk-badge wanted">WANTED</span> : null}
-          </span>
-        ) : (
-          <span className="muted">~</span>
-        )}
+        <span className="rt-signals">
+          {r.sets.length > 0 ? <span className="set">Set</span> : null}
+          {r.wanted ? <span>Wanted</span> : null}
+        </span>
       </td>
     </tr>
   );

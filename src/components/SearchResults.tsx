@@ -1,5 +1,5 @@
 import { useListedSlugs, useSearchCatalog } from "../hooks/queries";
-import { CATEGORY_LABELS, fmt } from "../lib/format";
+import { fmt, kindOf } from "../lib/format";
 import { ItemTags } from "./ItemTags";
 import { Glyph } from "./ui";
 
@@ -42,14 +42,14 @@ export function SearchResults({
       ) : (
         rows.map((r) => (
           <button key={r.slug} type="button" className="sr-row" onClick={() => onOpen(r.slug)}>
-            <Glyph name={r.display_name} plat={r.median_plat} thumb={r.thumbnail_url} />
+            <Glyph thumb={r.thumbnail_url} />
             <span className="sr-i">
               <span className="sr-n">
                 {r.display_name}
                 <ItemTags trend={r.trend} vaulted={r.is_vaulted} listed={listed.has(r.slug)} />
               </span>
               <span className="sr-s">
-                {r.part_type} · {CATEGORY_LABELS[r.category]}
+                {kindOf(r.part_type, r.category)}
                 {r.owned_qty > 0 ? ` · owned ×${r.owned_qty}` : ""}
                 {r.on_watchlist ? " · watched" : ""}
               </span>

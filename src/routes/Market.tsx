@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Dropdown } from "../components/Dropdown";
 import { Icon } from "../components/Icon";
 import { ItemTags } from "../components/ItemTags";
 import { Spark } from "../components/charts";
@@ -15,7 +16,8 @@ import {
   useSearchCatalog,
 } from "../hooks/queries";
 import { copyText } from "../lib/clipboard";
-import { CATEGORY_LABELS, clsx, fmt, pct } from "../lib/format";
+import { CATEGORY_LABELS, SEEN, clsx, fmt, kindOf, pct } from "../lib/format";
+import { usePageSearch, useSearchKeys } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
 import { marketSchema } from "../lib/searchSchemas";
 import type { BuyOrder, CatalogRow, Category, SellerOrder } from "../lib/types";
@@ -77,7 +79,7 @@ export function Market({
   onOpen: (slug: string) => void;
   initialSlug?: string;
 }) {
-  const [query, setQuery] = useState("");
+  const query = usePageSearch();
   const [picked, setPicked] = useState<CatalogRow | null>(null);
   const [prefs, setPrefs] = useState<MarketPrefs>(loadPrefs);
   const patch = (p: Partial<MarketPrefs>) => setPrefs((cur) => ({ ...cur, ...p }));
@@ -92,6 +94,14 @@ export function Market({
     didPreselect.current = true;
     setPicked(initialRow);
   }, [initialSlug, initialRow]);
+
+  // Typing a new search while an item is open goes back to the list.
+  const shownQuery = useRef(query);
+  useEffect(() => {
+    if (shownQuery.current === query) return;
+    shownQuery.current = query;
+    setPicked(null);
+  }, [query]);
 
   // Persist every control change so the screen reopens exactly as left.
   useEffect(() => {
@@ -113,9 +123,7 @@ export function Market({
       />
     );
   }
-  return (
-    <Screener query={query} setQuery={setQuery} prefs={prefs} patch={patch} onPick={setPicked} />
-  );
+  return <Screener query={query} prefs={prefs} patch={patch} onPick={setPicked} />;
 }
 
 // ===========================================================================
@@ -123,20 +131,17 @@ export function Market({
 // ===========================================================================
 function Screener({
   query,
-  setQuery,
   prefs,
   patch,
   onPick,
 }: {
   query: string;
-  setQuery: (q: string) => void;
   prefs: MarketPrefs;
   patch: (p: Partial<MarketPrefs>) => void;
   onPick: (r: CatalogRow) => void;
 }) {
-  // The screener's own search box (the topbar stays global on this screen).
-  // Bare words go to the backend catalog search; the DIM-style clauses from the
-  // topbar grammar (cat:mod, ducat>=45, is:owned…) also work, client-side.
+  // Bare words go to the backend catalog search; the grammar's clauses (cat:mod,
+  // ducat>=45, is:owned…) filter the rows it returns.
   const { test, freeText } = useMemo(() => compileQuery(query, marketSchema), [query]);
   const q = freeText.trim();
   const searching = q.length >= 2;
@@ -195,7 +200,8 @@ function Screener({
     hiRow.current?.scrollIntoView({ block: "nearest" });
   }, [hi]);
 
-  const onKey = (e: React.KeyboardEvent) => {
+  // Arrow keys and Enter typed in the search field walk the rows.
+  useSearchKeys((e) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setHi((h) => Math.min(visible.length - 1, h + 1));
@@ -205,11 +211,8 @@ function Screener({
     } else if (e.key === "Enter" && hi >= 0 && hi < visible.length) {
       e.preventDefault();
       onPick(visible[hi]);
-    } else if (e.key === "Escape" && query) {
-      e.preventDefault();
-      setQuery("");
     }
-  };
+  });
 
   // Toggle asc/desc on the active column (the screener always has a sort active).
   const setSort = (key: SortKey) =>
@@ -221,18 +224,8 @@ function Screener({
   const colSort = { key: prefs.sortKey, dir: prefs.sortDir };
 
   return (
-    <div className="mkt-screener" onKeyDown={onKey}>
-      <div className="search mkt-search">
-        <Icon name="search" />
-        <input
-          autoFocus
-          placeholder="Search any item, or browse a category below…  (cat:mod ducat>=45 works too)"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-
-      <div className="mkt-filters">
+    <>
+      <div className="tools">
         {CATEGORIES.map((c) => (
           <Chip key={c} active={prefs.category === c} onClick={() => patch({ category: c })}>
             {c === "all" ? "All" : CATEGORY_LABELS[c]}
@@ -245,8 +238,12 @@ function Screener({
         <Chip active={prefs.hideOwned} onClick={() => patch({ hideOwned: !prefs.hideOwned })}>
           Hide owned
         </Chip>
-        <Chip active={prefs.ducatOnly} onClick={() => patch({ ducatOnly: !prefs.ducatOnly })}>
-          Ducat ≥ {DUCAT_CUTOFF}
+        <Chip
+          active={prefs.ducatOnly}
+          title={`Worth ${DUCAT_CUTOFF} or more ducats per platinum`}
+          onClick={() => patch({ ducatOnly: !prefs.ducatOnly })}
+        >
+          Good for ducats
         </Chip>
       </div>
 
@@ -256,8 +253,8 @@ function Screener({
             <tr>
               <th>Item</th>
               <SortTh<SortKey> label="Price" col="price" sort={colSort} onSort={setSort} right />
-              <SortTh<SortKey> label="7d" col="delta" sort={colSort} onSort={setSort} right />
-              <SortTh<SortKey> label="Vol" col="volume" sort={colSort} onSort={setSort} right />
+              <SortTh<SortKey> label="7 days" col="delta" sort={colSort} onSort={setSort} right />
+              <SortTh<SortKey> label="Sold" col="volume" sort={colSort} onSort={setSort} right />
               <SortTh<SortKey> label="Ducats" col="ducat" sort={colSort} onSort={setSort} right />
               <th className="r">Add</th>
             </tr>
@@ -285,7 +282,6 @@ function Screener({
                     <td>
                       <ItemName
                         name={r.display_name}
-                        plat={r.median_plat}
                         thumb={r.thumbnail_url}
                         tags={
                           <ItemTags
@@ -296,8 +292,8 @@ function Screener({
                         }
                         sub={
                           <>
-                            {r.part_type} · {CATEGORY_LABELS[r.category]}
-                            {r.owned_qty > 0 ? ` · owned ×${r.owned_qty}` : ""}
+                            {kindOf(r.part_type, r.category)}
+                            {r.owned_qty > 0 ? `, you own ${r.owned_qty}` : ""}
                           </>
                         }
                       />
@@ -321,7 +317,9 @@ function Screener({
                         <>
                           {fmt(r.ducats)}
                           {dp != null && dp >= DUCAT_CUTOFF ? (
-                            <span className="deal">{dp.toFixed(1)} d/p</span>
+                            <span className="deal" title="Ducats per platinum">
+                              {dp.toFixed(1)} per p
+                            </span>
                           ) : null}
                         </>
                       )}
@@ -329,27 +327,27 @@ function Screener({
                     <td className="r mkt-add">
                       <button
                         type="button"
-                        className="btn sm"
+                        className={clsx("rm", watched && "on")}
                         disabled={watched || addWatch.isPending}
-                        title="Add to watchlist"
+                        title={watched ? "On your watchlist" : "Add to watchlist"}
                         onClick={(e) => {
                           e.stopPropagation();
                           addWatch.mutate({ slug: r.slug });
                         }}
                       >
-                        {watched ? "✓W" : "+W"}
+                        <Icon name="watchlist" />
                       </button>
                       <button
                         type="button"
-                        className="btn sm"
+                        className={clsx("rm", inBuy && "on")}
                         disabled={inBuy || addBuy.isPending}
-                        title="Add to buy list"
+                        title={inBuy ? "On your buy list" : "Add to buy list"}
                         onClick={(e) => {
                           e.stopPropagation();
                           addBuy.mutate({ slug: r.slug });
                         }}
                       >
-                        {inBuy ? "✓B" : "+B"}
+                        <Icon name="buy" />
                       </button>
                     </td>
                   </tr>
@@ -360,11 +358,11 @@ function Screener({
         </table>
         {rows.length > limit ? (
           <button type="button" className="btn load-more" onClick={() => setLimit((l) => l + PAGE)}>
-            Showing {limit} of {fmt(rows.length)} — load more
+            Show more ({limit} of {fmt(rows.length)})
           </button>
         ) : null}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -436,10 +434,10 @@ function ItemView({
   return (
     <>
       <div className="mkt-head">
-        <button type="button" className="btn sm" onClick={onBack}>
-          ← Back
+        <button type="button" className="icon-btn" title="Back to the list" onClick={onBack}>
+          <Icon name="arrow-left" />
         </button>
-        <Glyph name={picked.display_name} plat={median} thumb={picked.thumbnail_url} />
+        <Glyph thumb={picked.thumbnail_url} />
         <div className="mkt-id">
           <button
             type="button"
@@ -455,84 +453,42 @@ function ItemView({
             />
           </button>
           <span className="muted">
-            {picked.part_type} · {CATEGORY_LABELS[picked.category]}
-            {picked.owned_qty > 0 ? ` · owned ×${picked.owned_qty}` : ""}
+            {kindOf(picked.part_type, picked.category)}
+            {picked.owned_qty > 0 ? `, you own ${picked.owned_qty}` : ""}
           </span>
         </div>
         <span style={{ flex: 1 }} />
         <button
           type="button"
-          className="btn sm"
+          className="btn sm text"
           disabled={watched || addWatch.isPending}
           onClick={() =>
             addWatch.mutate({ slug: picked.slug }, { onSuccess: () => setAddedWatch(true) })
           }
         >
-          {watched ? "Watched" : "+ Watchlist"}
+          {watched ? "On watchlist" : "Watch"}
         </button>
         <button
           type="button"
-          className="btn sm"
+          className="btn sm text"
           disabled={inBuy || addBuy.isPending}
           onClick={() =>
             addBuy.mutate({ slug: picked.slug }, { onSuccess: () => setAddedBuy(true) })
           }
         >
-          {inBuy ? "In buy list" : "+ Buy list"}
+          {inBuy ? "On buy list" : "Add to buy list"}
         </button>
         <button
           type="button"
-          className="btn sm"
+          className="btn sm text"
           title="Open this item's warframe.market page in your browser"
           onClick={() => openMarketExternal(picked.slug)}
         >
-          warframe.market ↗
+          Open on warframe.market
         </button>
       </div>
 
-      <ContextBand detail={detail.data} median={median} />
-
-      <div className="mkt-controls">
-        <Chip active={prefs.onlineOnly} onClick={() => patch({ onlineOnly: !prefs.onlineOnly })}>
-          Online only
-        </Chip>
-        <Chip active={prefs.sellerSort === "price"} onClick={() => patch({ sellerSort: "price" })}>
-          Cheapest
-        </Chip>
-        <Chip active={prefs.sellerSort === "rep"} onClick={() => patch({ sellerSort: "rep" })}>
-          Reputation
-        </Chip>
-        <span className="mkt-field">
-          <span className="muted">Max</span>
-          <input
-            className="lf-qty"
-            type="number"
-            min={1}
-            placeholder="∞"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-          />
-          <span className="muted">p</span>
-        </span>
-        {ranked ? (
-          <span className="mkt-field">
-            <span className="muted">Rank</span>
-            <select
-              className="lf-select"
-              value={wantRank ?? ""}
-              onChange={(e) => setWantRank(e.target.value === "" ? null : Number(e.target.value))}
-            >
-              <option value="">any</option>
-              {Array.from({ length: (data?.max_rank ?? 0) + 1 }, (_, r) => r).map((rk) => (
-                <option key={rk} value={rk}>
-                  Rank {rk}
-                  {rk === data?.max_rank ? " (max)" : ""}
-                </option>
-              ))}
-            </select>
-          </span>
-        ) : null}
-      </div>
+      <ContextBand detail={detail.data} />
 
       <div className="statband">
         <StatBox
@@ -541,12 +497,12 @@ function ItemView({
           unit={bestSell == null ? undefined : "p"}
         />
         <StatBox
-          k="Fair buy"
+          k="Fair price"
           v={fairPrice == null ? "—" : fmt(fairPrice)}
           unit={fairPrice == null ? undefined : "p"}
         />
         <StatBox
-          k="Median"
+          k="Usual price"
           v={median == null ? "—" : fmt(median)}
           unit={median == null ? undefined : "p"}
         />
@@ -560,6 +516,48 @@ function ItemView({
 
       <BidLadder bids={data?.bids} ranked={ranked} wantRank={wantRank} />
 
+      <div className="tools">
+        <Chip active={prefs.onlineOnly} onClick={() => patch({ onlineOnly: !prefs.onlineOnly })}>
+          Online only
+        </Chip>
+        {ranked ? (
+          <Dropdown
+            value={String(wantRank ?? "")}
+            options={[
+              ["", "Any rank"],
+              ...Array.from(
+                { length: (data?.max_rank ?? 0) + 1 },
+                (_, r) => [String(r), `Rank ${r}${r === data?.max_rank ? " (max)" : ""}`] as const,
+              ),
+            ]}
+            onChange={(v) => setWantRank(v === "" ? null : Number(v))}
+          />
+        ) : null}
+        <label className="mkt-field">
+          Up to
+          <input
+            className="lf-qty"
+            type="number"
+            min={1}
+            placeholder="any"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+          />
+          p
+        </label>
+        <span className="sp" />
+        <Dropdown
+          icon="sort"
+          value={prefs.sellerSort}
+          options={[
+            ["price", "Cheapest first"],
+            ["rep", "Best reputation first"],
+          ]}
+          onChange={(v) => patch({ sellerSort: v as "price" | "rep" })}
+          align="right"
+        />
+      </div>
+
       <div className="tpanel">
         <table className="dtable">
           <thead>
@@ -569,7 +567,7 @@ function ItemView({
               <th className="r">Qty</th>
               {ranked ? <th className="r">Rank</th> : null}
               <th>Status</th>
-              <th className="r">Rep</th>
+              <th className="r">Reputation</th>
               <th className="r">Whisper</th>
             </tr>
           </thead>
@@ -591,18 +589,19 @@ function ItemView({
                 return (
                   <tr key={key}>
                     <td>{o.ingame_name}</td>
-                    <td className={clsx("r num", deal && "pos")}>
-                      {fmt(o.platinum)}p{deal ? <span className="deal">deal</span> : null}
+                    <td
+                      className={clsx("r num", deal && "pos")}
+                      title={deal ? "At or below the fair price" : undefined}
+                    >
+                      {fmt(o.platinum)}p
                     </td>
                     <td className="r num">{o.quantity}</td>
                     {ranked ? <td className="r num">{o.rank ?? "—"}</td> : null}
-                    <td>
-                      <span className={clsx("mkt-dot", o.status)} /> {o.status}
-                    </td>
+                    <td className={clsx("seen", o.status)}>{SEEN[o.status]}</td>
                     <td className="r num">{fmt(o.reputation)}</td>
                     <td className="r">
                       <button type="button" className="btn sm" onClick={() => copy(o, key)}>
-                        {copiedKey === key ? "Copied!" : "Copy /w"}
+                        {copiedKey === key ? "Copied" : "Copy"}
                       </button>
                     </td>
                   </tr>
@@ -618,13 +617,7 @@ function ItemView({
 
 /** Inline price context: sparkline + 7d/30d move + where the price sits in its
  *  90d range — so the buy decision doesn't require opening the drawer. */
-function ContextBand({
-  detail,
-  median,
-}: {
-  detail: ReturnType<typeof useItemDetail>["data"];
-  median: number | null;
-}) {
+function ContextBand({ detail }: { detail: ReturnType<typeof useItemDetail>["data"] }) {
   const series = useMemo(
     () => (detail?.history ?? []).map((h) => h.median).filter((m): m is number => m != null),
     [detail],
@@ -646,30 +639,22 @@ function ContextBand({
       <Spark data={series} w={120} h={28} up={d7 == null ? undefined : d7 >= 0} />
       <span className="mkt-ctx-deltas">
         <span className={clsx("num", d7 == null ? "muted" : d7 >= 0 ? "pos" : "neg")}>
-          7d {d7 == null ? "—" : pct(d7)}
+          7 days {d7 == null ? "—" : pct(d7)}
         </span>
         <span className={clsx("num", d30 == null ? "muted" : d30 >= 0 ? "pos" : "neg")}>
-          30d {d30 == null ? "—" : pct(d30)}
+          30 days {d30 == null ? "—" : pct(d30)}
         </span>
       </span>
       <span
         className="mkt-range"
-        title={`90d range ${fmt(lo)}–${fmt(hi)}p · ${Math.round(rangePos * 100)}% of range`}
+        title={`Today's price sits ${Math.round(rangePos * 100)}% up its 90-day range`}
       >
-        <span className="muted">90d range</span>
+        <span className="muted">90 days</span>
+        <span className="num">{fmt(lo)}p</span>
         <span className="mkt-range-track">
-          <span className="mkt-range-fill" style={{ width: `${Math.round(rangePos * 100)}%` }} />
           <span className="mkt-range-dot" style={{ left: `${Math.round(rangePos * 100)}%` }} />
         </span>
-        <span className="num">
-          {Math.round(rangePos * 100)}%
-          {median != null ? (
-            <span className="muted">
-              {" "}
-              · {fmt(lo)}–{fmt(hi)}p
-            </span>
-          ) : null}
-        </span>
+        <span className="num">{fmt(hi)}p</span>
       </span>
     </div>
   );
@@ -703,7 +688,7 @@ function BidLadder({
   return (
     <div className="bidladder">
       <div className="bidladder-h">
-        Buyer demand · top bids{ranked && wantRank != null ? ` (rank ${wantRank})` : ""}
+        Best offers to buy{ranked && wantRank != null ? ` at rank ${wantRank}` : ""}
       </div>
       {levels.map((b) => (
         <div key={`${b.platinum}-${b.rank ?? "x"}`} className="bidrow">
@@ -712,7 +697,7 @@ function BidLadder({
             <span className="bidrow-fill" style={{ width: `${Math.round(b.frac * 100)}%` }} />
           </span>
           <span className="num bidrow-q">×{fmt(b.quantity)}</span>
-          <span className="num bidrow-cum muted">Σ{fmt(b.cum)}</span>
+          <span className="num bidrow-cum muted">{fmt(b.cum)} in all</span>
         </div>
       ))}
     </div>

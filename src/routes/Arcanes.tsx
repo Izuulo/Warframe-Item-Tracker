@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { ItemTags } from "../components/ItemTags";
-import { Chip, ItemName, Scrim, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
+import { SidePanel } from "../components/SidePanel";
+import { Chip, Fact, ItemName, SortTh, StatBox, TableStatus, rowAction } from "../components/ui";
 import { useArcaneDashboard, useCollectionBreakdown, useListedSlugs } from "../hooks/queries";
-import { useDrawerResize } from "../hooks/useDrawerResize";
-import { useEscape } from "../hooks/useEscape";
 import { useColumnSort, usePaged } from "../hooks/useTable";
 import { clsx, fmt } from "../lib/format";
 import { usePersisted } from "../lib/persist";
@@ -11,14 +10,6 @@ import { usePageSearch } from "../lib/searchContext";
 import { compileQuery } from "../lib/searchQuery";
 import { arcanesSchema } from "../lib/searchSchemas";
 import type { CollectionEv, OwnedArcane } from "../lib/types";
-
-// Surfaced from the arcane-economy research (docs/ARCANE_DISSOLUTION.md). None of
-// these compute collection Vosfor-EV — this screen is the novel bit.
-const TOOLS = [
-  "warframe.market — live prices",
-  "Overframe — arcane DB",
-  "AlecaFrame — inventory sync",
-];
 
 const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, legendary: 3 };
 const ownedValue = (a: OwnedArcane) => a.sell_plat + a.dissolve_plat_equiv;
@@ -62,6 +53,8 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
     dir: "desc",
   });
 
+  // The dashboard names an arcane's collection by its key.
+  const collName = useMemo(() => new Map(collections.map((c) => [c.key, c.name])), [collections]);
   const sortedColls = useMemo(() => coll.apply(collections), [collections, coll.apply]);
 
   const { test } = useMemo(() => compileQuery(search, arcanesSchema), [search]);
@@ -92,45 +85,26 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
     }
     return { sell, vosfor, value };
   }, [ownedView]);
-  const bestColl = useMemo(
-    () =>
-      collections.reduce<CollectionEv | null>(
-        (best, c) => (best == null || c.ev_plat_per_pull > best.ev_plat_per_pull ? c : best),
-        null,
-      ),
-    [collections],
-  );
-
   return (
     <>
       <div className="statband">
-        <StatBox k="Sell value" v={fmt(s?.sell_plat)} unit="p" d="recommended sells" dcls="muted" />
+        <StatBox k="Worth selling" v={`${fmt(s?.sell_plat)}p`} />
         <StatBox
-          k="Vosfor (dissolve)"
-          v={fmt(s?.total_vosfor)}
-          unit="vf"
-          d={s ? `≈ ${fmt(Math.round(s.total_vosfor * s.plat_per_vosfor))}p` : undefined}
-          dcls="muted"
+          k="Vosfor from the rest"
+          v={`${fmt(s?.total_vosfor)} vf`}
+          d={s ? `worth ${fmt(Math.round(s.total_vosfor * s.plat_per_vosfor))}p` : undefined}
         />
         <StatBox
           k="Best collection"
           v={s?.best_collection ?? "—"}
-          d={s ? `${s.best_plat_per_200.toFixed(1)}p / 200 vf` : undefined}
-          dcls="muted"
-        />
-        <StatBox
-          k="Vosfor rate"
-          v={s ? s.plat_per_vosfor.toFixed(2) : "—"}
-          unit="p/vf"
-          d="best collection"
-          dcls="muted"
+          d={s ? `${s.best_plat_per_200.toFixed(1)}p per 200 vf` : undefined}
         />
       </div>
 
       <div className="tpanel">
         <div className="tpanel-h">
-          <h3 title="Realizable platinum per 200 Vosfor pull (liquidity-adjusted). Click a row for the breakdown.">
-            Best collection to spend Vosfor on
+          <h3 title="Platinum you can expect back per 200 Vosfor pull. Click a row for the breakdown.">
+            Vosfor collections
           </h3>
         </div>
         <table className="dtable">
@@ -179,7 +153,11 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
               />
             ) : (
               sortedColls.map((c) => (
-                <tr key={c.key} {...rowAction(() => setOpenCol(c))} title="View arcane breakdown">
+                <tr
+                  key={c.key}
+                  className={clsx(openCol?.key === c.key && "on")}
+                  {...rowAction(() => setOpenCol(c))}
+                >
                   <td>
                     <span className="nm">{c.name}</span>
                   </td>
@@ -193,39 +171,22 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
               ))
             )}
           </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={7}>
-                <span className="num">{fmt(sortedColls.length)}</span> collections · best{" "}
-                {bestColl ? (
-                  <>
-                    {bestColl.name} at{" "}
-                    <span className="num">{bestColl.ev_plat_per_pull.toFixed(1)}p</span> / 200 vf
-                  </>
-                ) : (
-                  "—"
-                )}
-              </td>
-            </tr>
-          </tfoot>
         </table>
       </div>
 
       <div className="tpanel">
         <div className="tpanel-h">
-          <h3 title="Sell unranked spares for plat, or dissolve into Vosfor — whichever's worth more.">
-            Your arcanes — sell or dissolve
+          <h3 title="Sell unranked spares for platinum, or dissolve them into Vosfor, whichever is worth more.">
+            Your arcanes
           </h3>
-        </div>
-        <div className="mkt-filters">
           <Chip active={sellOnly === "1"} onClick={() => setSellOnly(sellOnly === "1" ? "0" : "1")}>
-            Sell only
+            Sell
           </Chip>
           <Chip
             active={dissolveOnly === "1"}
             onClick={() => setDissolveOnly(dissolveOnly === "1" ? "0" : "1")}
           >
-            Dissolve only
+            Dissolve
           </Chip>
           <Chip active={noCommon === "1"} onClick={() => setNoCommon(noCommon === "1" ? "0" : "1")}>
             Hide common
@@ -243,7 +204,7 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
                 right
               />
               <SortTh<OwnCol> label="Rarity" col="rarity" sort={own.sort} onSort={own.cycle} />
-              <th>Recommendation</th>
+              <th>Best use</th>
               <SortTh<OwnCol> label="Value" col="value" sort={own.sort} onSort={own.cycle} right />
             </tr>
           </thead>
@@ -261,11 +222,13 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
                   <td>
                     <ItemName
                       name={a.display_name}
-                      plat={a.plat}
                       thumb={a.thumbnail_url}
                       sub={
                         <>
-                          {a.collection ?? "no collection"} · {a.rank0_copies} unranked
+                          {a.collection
+                            ? (collName.get(a.collection) ?? a.collection)
+                            : "No collection"}
+                          , {a.rank0_copies} unranked
                           {a.rank0_copies !== a.qty ? ` of ${a.qty}` : ""}
                         </>
                       }
@@ -277,18 +240,16 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
                   <td>
                     <span className="arc-rec">
                       {a.sell_qty > 0 ? (
-                        <span className="badge sell">
-                          sell {a.sell_qty} · {fmt(a.sell_plat)}p
+                        <span className="sell">
+                          Sell {a.sell_qty} for {fmt(a.sell_plat)}p
                         </span>
                       ) : null}
                       {a.dissolve_qty > 0 ? (
-                        <span className="badge dissolve">
-                          vosfor {a.dissolve_qty} · {fmt(a.vosfor_total)} vf
+                        <span>
+                          Dissolve {a.dissolve_qty} for {fmt(a.vosfor_total)} vf
                         </span>
                       ) : null}
-                      {a.sell_qty === 0 && a.dissolve_qty === 0 ? (
-                        <span className="muted">—</span>
-                      ) : null}
+                      {a.sell_qty === 0 && a.dissolve_qty === 0 ? "—" : null}
                     </span>
                   </td>
                   <td className="r num">{fmt(ownedValue(a))}p</td>
@@ -299,28 +260,17 @@ export function Arcanes({ onOpen }: { onOpen: (slug: string) => void }) {
           <tfoot>
             <tr>
               <td colSpan={5}>
-                <span className="num">{fmt(ownedView.length)}</span> arcanes · sell{" "}
-                <span className="num">{fmt(ownedTotals.sell)}p</span> · dissolve{" "}
-                <span className="num">{fmt(ownedTotals.vosfor)}</span> vf · total{" "}
-                <span className="num">{fmt(ownedTotals.value)}p</span>
+                {fmt(ownedView.length)} arcanes: sell for {fmt(ownedTotals.sell)}p, dissolve for{" "}
+                {fmt(ownedTotals.vosfor)} vf, {fmt(ownedTotals.value)}p in all
               </td>
             </tr>
           </tfoot>
         </table>
         {ownedPage.hasMore ? (
           <button type="button" className="btn load-more" onClick={ownedPage.more}>
-            Showing {ownedPage.shown} of {fmt(ownedPage.total)} — load more
+            Show more ({ownedPage.shown} of {fmt(ownedPage.total)})
           </button>
         ) : null}
-      </div>
-
-      <div className="legend" style={{ gap: 14 }}>
-        <span className="muted">Other arcane tools:</span>
-        {TOOLS.map((t) => (
-          <span key={t} className="muted">
-            {t}
-          </span>
-        ))}
       </div>
 
       {openCol ? (
@@ -342,104 +292,67 @@ function CollectionDrawer({
   onOpen: (slug: string) => void;
   onClose: () => void;
 }) {
-  useEscape(onClose);
   const { data: rows = [], isLoading, isError } = useCollectionBreakdown(c.key);
-  const { width, startResize } = useDrawerResize("wfit.arcaneDrawerWidth", 400, 480);
 
   return (
-    <Scrim className="scrim" onClose={onClose}>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: pointer-only resize affordance (no keyboard equivalent) */}
-      <div
-        className="drawer-grip"
-        style={{ right: width }}
-        onPointerDown={startResize}
-        onClick={(e) => e.stopPropagation()}
-        title="Drag to resize"
-      />
-      <div className="drawer" style={{ width }}>
-        <div className="drawer-h">
-          <div className="di">
-            <div className="nm">{c.name}</div>
-            <div className="sub">Vosfor collection · {fmt(c.pool_size)} arcanes in the pool</div>
-          </div>
-          <button type="button" className="x" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-
-        <div className="drawer-body">
-          {/* Collection headline (reuses the row data — no refetch). */}
-          <div className="dgrid lf-grid">
-            <div className="cell">
-              <div className="k">Plat / 200 vf</div>
-              <div className="v">{c.ev_plat_per_pull.toFixed(1)}p</div>
-            </div>
-            <div className="cell">
-              <div className="k">Plat / vf</div>
-              <div className="v">{c.plat_per_vosfor.toFixed(2)}</div>
-            </div>
-            <div className="cell">
-              <div className="k">Legendary</div>
-              <div className="v">{c.legendary_pct > 0 ? `${c.legendary_pct}%` : "—"}</div>
-            </div>
-            <div className="cell">
-              <div className="k">Priced</div>
-              <div className="v">{Math.round(c.coverage * 100)}%</div>
-            </div>
-            <div className="cell">
-              <div className="k">Pool</div>
-              <div className="v">{fmt(c.pool_size)}</div>
-            </div>
-          </div>
-
-          <div className="rankbox">
-            <div className="rankbox-h">
-              <b>Arcanes</b>
-              <span className="muted"> · by EV contribution — names open the item drawer</span>
-            </div>
-            <table className="dtable">
-              <thead>
-                <tr>
-                  <th>Arcane</th>
-                  <th className="r">Plat</th>
-                  <th className="r">Vosfor</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading || isError || rows.length === 0 ? (
-                  <TableStatus
-                    span={3}
-                    loading={isLoading}
-                    error={isError}
-                    emptyText="No arcanes in this collection."
-                  />
-                ) : (
-                  rows.map((r) => (
-                    <tr
-                      key={r.slug}
-                      {...rowAction(() => {
-                        onClose();
-                        onOpen(r.slug);
-                      })}
-                    >
-                      <td>
-                        <ItemName
-                          name={r.display_name}
-                          plat={r.plat}
-                          thumb={r.thumbnail_url}
-                          sub={`${r.rarity} · ${(r.prob * 100).toFixed(1)}% / draw`}
-                        />
-                      </td>
-                      <td className="r">{r.plat == null ? "—" : `${fmt(r.plat)}p`}</td>
-                      <td className="r num">{fmt(r.vosfor)} vf</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+    <SidePanel
+      widthKey="wfit.arcaneDrawerWidth"
+      min={400}
+      start={480}
+      id={c.key}
+      title={c.name}
+      sub={`${fmt(c.pool_size)} arcanes in this Vosfor collection`}
+      onClose={onClose}
+    >
+      <div className="dgrid">
+        <Fact k="From 200 Vosfor" v={`${c.ev_plat_per_pull.toFixed(1)}p`} />
+        <Fact k="Plat per Vosfor" v={c.plat_per_vosfor.toFixed(2)} />
+        <Fact k="Legendary chance" v={c.legendary_pct > 0 ? `${c.legendary_pct}%` : null} />
+        <Fact k="Prices known" v={`${Math.round(c.coverage * 100)}%`} />
       </div>
-    </Scrim>
+
+      <div className="rankbox">
+        <div className="rankbox-h">Arcanes</div>
+        <table className="dtable">
+          <thead>
+            <tr>
+              <th>Arcane</th>
+              <th className="r">Plat</th>
+              <th className="r">Vosfor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading || isError || rows.length === 0 ? (
+              <TableStatus
+                span={3}
+                loading={isLoading}
+                error={isError}
+                emptyText="No arcanes in this collection."
+              />
+            ) : (
+              rows.map((r) => (
+                <tr
+                  key={r.slug}
+                  {...rowAction(() => {
+                    onClose();
+                    onOpen(r.slug);
+                  })}
+                >
+                  <td>
+                    <ItemName
+                      name={r.display_name}
+                      thumb={r.thumbnail_url}
+                      sub={`${r.rarity}, ${(r.prob * 100).toFixed(1)}% per draw`}
+                    />
+                  </td>
+                  <td className="r">{r.plat == null ? "—" : `${fmt(r.plat)}p`}</td>
+                  <td className="r num">{fmt(r.vosfor)} vf</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </SidePanel>
   );
 }
