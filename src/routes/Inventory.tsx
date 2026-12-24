@@ -141,7 +141,7 @@ const ChipItem = memo(function ChipItem({ row, onOpen, listed }: CellProps) {
       onClick={() => onOpen(row.slug)}
       title={hoverText(row, listed)}
     >
-      <Glyph name={row.display_name} thumb={row.thumbnail_url} />
+      <Glyph thumb={row.thumbnail_url} />
       <span className="ci-mid">
         <span className="ci-nm">{row.display_name}</span>
         <span className="ci-sub">

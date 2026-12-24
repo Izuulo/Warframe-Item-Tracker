@@ -437,7 +437,7 @@ function ItemView({
         <button type="button" className="icon-btn" title="Back to the list" onClick={onBack}>
           <Icon name="arrow-left" />
         </button>
-        <Glyph name={picked.display_name} thumb={picked.thumbnail_url} />
+        <Glyph thumb={picked.thumbnail_url} />
         <div className="mkt-id">
           <button
             type="button"

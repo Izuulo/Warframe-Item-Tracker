@@ -615,7 +615,7 @@ function ResourcesTab({ onOpen }: { onOpen: OpenFn }) {
                 <button type="button" className="x" title="Remove" onClick={() => unpin(key)}>
                   <Icon name="close" />
                 </button>
-                <Glyph name={r.display_name} thumb={r.icon_url} />
+                <Glyph thumb={r.icon_url} />
                 <div className="nm">{r.display_name}</div>
                 <div className="qty num">{fmtK(r.count)}</div>
                 <div className="sub">{r.kind}</div>
@@ -852,7 +852,7 @@ function BarRow({
 }) {
   return (
     <div className={clsx("acc-barrow", mono && "mono")}>
-      {mono ? <Glyph name={mono} thumb={thumb} /> : null}
+      {mono ? <Glyph thumb={thumb} /> : null}
       <div>
         <div className="nm">{name}</div>
         <div className="track">

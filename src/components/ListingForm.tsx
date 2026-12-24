@@ -160,7 +160,7 @@ export function ListingForm({
 
         {/* Item identity */}
         <div className="lf-head">
-          <Glyph name={item?.display_name ?? slug} thumb={item?.thumbnail_url} />
+          <Glyph thumb={item?.thumbnail_url} />
           <div className="lf-id">
             <span className="lf-name">{item?.display_name ?? "Loading…"}</span>
             <span className="lf-meta">

@@ -234,7 +234,7 @@ function HwRow({
   const act = onClick ?? (slug && onOpen ? () => onOpen(slug) : undefined);
   const inner = (
     <>
-      <Glyph name={name} thumb={thumb} />
+      <Glyph thumb={thumb} />
       <span className="hw-row-i">
         <span className="hw-row-n">{name}</span>
         {sub != null ? <span className="hw-row-s">{sub}</span> : null}

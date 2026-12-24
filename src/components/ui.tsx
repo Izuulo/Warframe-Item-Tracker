@@ -1,22 +1,14 @@
 // Small shared presentational primitives used across screens.
 import { memo, useEffect } from "react";
-import { clsx, glyph } from "../lib/format";
+import { clsx } from "../lib/format";
 
 // Ref-counted background-scroll lock: while any Scrim is mounted, the page's
 // scroll container is frozen so the wheel scrolls the modal, not the page behind.
 let scrimLocks = 0;
 
-/** An item's picture from warframe.market, falling back to a 2-letter monogram. */
-export const Glyph = memo(function Glyph({
-  name,
-  thumb,
-}: {
-  name: string;
-  thumb?: string | null;
-}) {
-  return (
-    <span className="gl">{thumb ? <img src={thumb} alt="" loading="lazy" /> : glyph(name)}</span>
-  );
+/** An item's picture from warframe.market. Items without one keep the space, so names line up. */
+export const Glyph = memo(function Glyph({ thumb }: { thumb?: string | null }) {
+  return <span className="gl">{thumb ? <img src={thumb} alt="" loading="lazy" /> : null}</span>;
 });
 
 export function StatBox({
@@ -85,7 +77,7 @@ export function ItemName({
 }) {
   return (
     <div className="dnm">
-      {noGlyph ? null : <Glyph name={name} thumb={thumb} />}
+      {noGlyph ? null : <Glyph thumb={thumb} />}
       <div className="di">
         <span className="nm">
           {name}

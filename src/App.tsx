@@ -52,7 +52,7 @@ const NAV_NARROW = "(max-width: 1000px)";
 // Screens are full-width bands split by thin lines (docs/FEATURE_PLAYBOOK.md §B).
 // Single-table screens own their scroll (flush); a few keep a margin at the sides.
 const FLUSH_SCREENS = new Set<ScreenId>(["vendors", "relics", "sets"]);
-const PADDED_SCREENS = new Set<ScreenId>(["home", "rotation", "settings"]);
+const PADDED_SCREENS = new Set<ScreenId>(["home", "settings"]);
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>("home");

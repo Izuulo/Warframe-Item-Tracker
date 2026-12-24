@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Countdown, TierBadge } from "../components/Countdown";
-import { BlockStatus, rowAction } from "../components/ui";
+import { BlockStatus, Chip, StatBox, rowAction } from "../components/ui";
 import { useToggleVendorCheck, useWantedNow, useWorldstate } from "../hooks/queries";
-import { clsx, dayTime, fmt, glyph, hhmm, msUntil, nextUtc, tzLabel } from "../lib/format";
+import { clsx, dayTime, fmt, hhmm, msUntil, nextUtc } from "../lib/format";
 import type {
+  Arbitration,
   ArbitrationBlock,
   Fissure,
   Invasion,
@@ -19,11 +20,11 @@ const TABS = [
 type TabId = (typeof TABS)[number][0];
 
 const TIERS = ["All", "Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"] as const;
-// Order for the per-type refresh strip. Omnia last + highlighted: it's the
-// rotating Zariman type, the only place to crack relics in Void Cascade.
+// Order for the next-change strip. Omnia last: it's the rotating Zariman type,
+// the only place to crack relics in Void Cascade.
 const FISSURE_TIERS = ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"] as const;
 
-// World-cycle state → the 3px left-edge stripe color on cycle cards.
+// World-cycle state → the color of its name.
 const CYCLE_CC: Record<string, string> = {
   day: "var(--c-day)",
   night: "var(--c-night)",
@@ -39,12 +40,11 @@ const CYCLE_CC: Record<string, string> = {
 };
 
 // ---------------------------------------------------------------------------
-// Overview: fissure-watch hero + panel columns
+// Overview: what the world is doing right now, then the panels
 // ---------------------------------------------------------------------------
 
-/** The screen's one most-important answer: is Void Cascade up?
- *  Green "hit" tint when it is; otherwise counts down the Omnia rotation. */
-function FissureWatchHero({ ws }: { ws: Worldstate }) {
+/** The screen's most important answer first: is Void Cascade up, and when does that change? */
+function WorldNow({ ws }: { ws: Worldstate }) {
   const live = ws.fissures.filter((f) => msUntil(f.expiry) > 0);
   const ground = live.filter((f) => !f.is_storm);
   // If both Normal + Steel Path cascades are up, show the longer-lived one.
@@ -54,157 +54,153 @@ function FissureWatchHero({ ws }: { ws: Worldstate }) {
   const omnia = ground
     .filter((f) => f.tier.toLowerCase() === "omnia")
     .sort((a, b) => msUntil(a.expiry) - msUntil(b.expiry))[0];
-  const hit = cascade !== undefined;
   const focus = cascade ?? omnia;
-  const spOmnia = ground.filter((f) => f.is_hard && f.tier.toLowerCase() === "omnia").length;
-  const counts: Array<[string, number, boolean?]> = [
-    ["Normal", ground.filter((f) => !f.is_hard).length],
-    ["Steel Path", ground.filter((f) => f.is_hard).length],
-    ["SP Omnia", spOmnia, spOmnia > 0],
-    ["Void Storms", live.filter((f) => f.is_storm).length],
-  ];
+  const steel = ground.filter((f) => f.is_hard).length;
   return (
-    <div className={clsx("fwx", hit && "hit")}>
-      <div className="fwx-top">
-        <span className="led" />
-        <span className="lbl">Fissure Watch</span>
-        <span>
-          {focus ? `${focus.is_hard ? "Steel Path" : "Normal"} · ${focus.tier}` : "Omnia"}
-        </span>
-        <span className="status">{hit ? "● ACTIVE NOW" : "○ NOT UP"}</span>
+    <>
+      <div className="statband">
+        <StatBox
+          k="Void Cascade"
+          v={<span className={cascade ? "pos" : undefined}>{cascade ? "Up now" : "Not up"}</span>}
+          d={
+            focus
+              ? `${cascade ? "" : "Omnia is at "}${focus.node}${focus.is_hard ? ", Steel Path" : ""}`
+              : "No Omnia fissure open"
+          }
+        />
+        <StatBox
+          k={cascade ? "Cascade ends in" : "Omnia changes in"}
+          v={<Countdown iso={focus?.expiry} warnMs={15 * 60_000} soonMs={5 * 60_000} />}
+        />
+        <StatBox
+          k="Open fissures"
+          v={live.length}
+          d={`${ground.length - steel} normal, ${steel} Steel Path, ${live.length - ground.length} storms`}
+        />
+        <StatBox k="Daily reset" v={<Countdown iso={nextUtc(0)} />} />
+        <StatBox k="Weekly reset" v={<Countdown iso={nextUtc(0, 1)} />} />
       </div>
-      <div className="fwx-main">
-        <div>
-          <div className="fwx-title">{hit ? "Void Cascade" : "No Cascade Up"}</div>
-          <div className="fwx-meta">
-            {focus ? (
-              <>
-                <span className={clsx("ftier", `t-${focus.tier.toLowerCase()}`)}>{focus.tier}</span>
-                {focus.is_hard ? <span className="sp-tag">Steel Path</span> : null}
-                <span className="muted">·</span>
-                <span>{focus.node}</span>
-              </>
-            ) : (
-              <span className="muted">no omnia fissure live</span>
-            )}
-          </div>
-        </div>
-        <div className="fwx-timer">
-          <div className="big">
-            <Countdown iso={focus?.expiry} warnMs={15 * 60_000} soonMs={5 * 60_000} />
-          </div>
-          <div className="tl">{hit ? "remaining" : "omnia rotates"}</div>
-        </div>
-      </div>
-      <div className="fwx-counts">
-        {counts.map(([k, v, hot]) => (
-          <div className="fwx-cell" key={k}>
-            <div className={clsx("v", hot && "pos")}>{v}</div>
-            <div className="k">{k}</div>
-          </div>
+      <div className="statband cycles">
+        {ws.cycles.map((c) => (
+          <StatBox
+            key={c.id}
+            k={c.name}
+            v={<span style={{ color: CYCLE_CC[c.state.toLowerCase()] }}>{c.state}</span>}
+            d={<Countdown iso={c.expiry} fallback={c.time_left ?? "—"} />}
+          />
         ))}
       </div>
+    </>
+  );
+}
+
+function Panel({
+  title,
+  about,
+  ends,
+  children,
+}: {
+  title: string;
+  about?: React.ReactNode;
+  ends?: string | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="tpanel">
+      <div className="tpanel-h">
+        <h3>{title}</h3>
+        {about ? <span className="muted">{about}</span> : null}
+        {ends ? (
+          <span className="meta num">
+            Ends in <Countdown iso={ends} />
+          </span>
+        ) : null}
+      </div>
+      {children}
     </div>
+  );
+}
+
+function ArbitrationRow({ a, when }: { a: Arbitration; when?: string }) {
+  return (
+    <tr className={clsx(!when && "now")}>
+      <td className="when num">{when ?? "Now"}</td>
+      <td>{a.mission_type}</td>
+      <td title={a.enemy ?? undefined}>{a.node}</td>
+      <td>
+        <TierBadge tier={a.tier} />
+      </td>
+      <td className="r when num">
+        {when ? "in " : null}
+        <Countdown iso={when ? a.activation : a.expiry} />
+        {when ? null : " left"}
+      </td>
+    </tr>
   );
 }
 
 function ArbitrationPanel({ block }: { block: ArbitrationBlock | null }) {
   return (
-    <div className="tpanel">
-      <div className="tpanel-h">
-        <h3>Arbitration</h3>
-        <span className="meta">rotates hourly · {tzLabel()}</span>
-      </div>
+    <Panel title="Arbitration">
       {!block ? (
-        <div className="empty">Schedule unavailable (browse.wf unreachable).</div>
+        <div className="empty">The schedule can't be reached right now.</div>
       ) : (
-        <>
-          {block.current ? (
-            <div className="arb-now">
-              <TierBadge tier={block.current.tier} />
-              <div className="arb-i">
-                <div className="arb-mission">{block.current.mission_type}</div>
-                <div className="arb-node">
-                  {block.current.node}
-                  {block.current.enemy ? ` · ${block.current.enemy}` : ""}
-                </div>
-              </div>
-              <div className="arb-cd num">
-                <Countdown iso={block.current.expiry} />
-              </div>
-            </div>
-          ) : (
-            <div className="empty">No live arbitration right now.</div>
-          )}
-          {block.upcoming.map((a) => (
-            <div className="arb-row" key={a.activation}>
-              <span className="arb-at num">{hhmm(a.activation)}</span>
-              <TierBadge tier={a.tier} />
-              <span className="arb-rn">{a.node}</span>
-              <span className="arb-rm">{a.mission_type}</span>
-            </div>
-          ))}
+        <table className="dtable cols arb">
+          <thead>
+            <tr>
+              <th>Starts</th>
+              <th>Mission</th>
+              <th>Place</th>
+              <th title="Community rating, S is best">Rating</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {block.current ? <ArbitrationRow a={block.current} /> : null}
+            {block.upcoming.map((a) => (
+              <ArbitrationRow key={a.activation} a={a} when={hhmm(a.activation)} />
+            ))}
+          </tbody>
           {block.notable.length > 0 ? (
-            <>
-              <div className="fgroup-h">Ones of note · S/A</div>
+            <tbody>
+              <tr className="part">
+                <th colSpan={5}>Best ones coming up</th>
+              </tr>
               {block.notable.map((a) => (
-                <div className="arbn-row" key={`n-${a.activation}`}>
-                  <TierBadge tier={a.tier} />
-                  <div className="arbn-i">
-                    <div className="arbn-n">{a.node}</div>
-                    <div className="arbn-s">
-                      {a.mission_type}
-                      {a.enemy ? ` · ${a.enemy}` : ""}
-                    </div>
-                  </div>
-                  <div className="arbn-r">
-                    <div className="arbn-at num">{dayTime(a.activation)}</div>
-                    <div className="arbn-cd num">
-                      <Countdown iso={a.activation} />
-                    </div>
-                  </div>
-                </div>
+                <ArbitrationRow key={a.activation} a={a} when={dayTime(a.activation)} />
               ))}
-            </>
+            </tbody>
           ) : null}
-        </>
+        </table>
       )}
-    </div>
+    </Panel>
   );
 }
 
 /** Daily sortie and weekly archon hunt share one shape (the hunt has no modifiers). */
 function SortiePanel({ title, data }: { title: string; data: Sortie | null }) {
   return (
-    <div className="tpanel">
-      <div className="tpanel-h">
-        <h3>{title}</h3>
-        {data?.expiry ? (
-          <span className="meta num">
-            <Countdown iso={data.expiry} />
-          </span>
-        ) : null}
-      </div>
+    <Panel
+      title={title}
+      about={data ? [data.boss, data.faction].filter(Boolean).join(", ") : null}
+      ends={data?.expiry}
+    >
       {!data ? (
-        <div className="empty">No data from either source right now.</div>
+        <div className="empty">Not available right now.</div>
       ) : (
-        <>
-          <div className="srt-boss">
-            <b>{data.boss}</b>
-            {data.faction ? <span className="muted"> · {data.faction}</span> : null}
-          </div>
-          {data.missions.map((m, i) => (
-            <div className="srt-row" key={`${m.node}-${i}`} title={m.modifier_desc ?? undefined}>
-              <div className="srt-top">
-                <span className="srt-t">{m.mission_type}</span>
-                <span className="srt-node">{m.node}</span>
-              </div>
-              {m.modifier ? <span className="srt-mod">{m.modifier}</span> : null}
-            </div>
-          ))}
-        </>
+        <table className="dtable cols srt">
+          <tbody>
+            {data.missions.map((m, i) => (
+              <tr key={`${m.node}-${i}`} title={m.modifier_desc ?? undefined}>
+                <td>{m.mission_type}</td>
+                <td>{m.node}</td>
+                {m.modifier ? <td className="muted">{m.modifier}</td> : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -213,81 +209,68 @@ function SortiePanel({ title, data }: { title: string; data: Sortie | null }) {
 function NightwavePanel({ nw }: { nw: Nightwave | null }) {
   const toggle = useToggleVendorCheck();
   return (
-    <div className="tpanel">
-      <div className="tpanel-h">
-        <h3>Nightwave</h3>
-        {nw?.expiry ? (
-          <span className="meta num">
-            season ends <Countdown iso={nw.expiry} />
-          </span>
-        ) : null}
-      </div>
+    <Panel title="Nightwave" ends={nw?.expiry}>
       {!nw ? (
-        <div className="empty">
-          No season data — api.warframestat.us is unreachable. Fills in automatically when it
-          recovers (DE's feed doesn't carry Nightwave).
-        </div>
+        <div className="empty">Not available right now. It fills in by itself later.</div>
       ) : (
-        nw.challenges.map((c) => (
-          <div
-            className={clsx("nw-row", c.checked && "done")}
-            key={c.id}
-            title={c.desc ?? undefined}
-          >
-            <input
-              type="checkbox"
-              checked={c.checked}
-              disabled={c.check_source === "scan"}
-              title={
-                c.check_source === "scan"
-                  ? "Completed in-game (game scan)"
-                  : c.checked
-                    ? "Done — click to clear"
-                    : "Mark done"
-              }
-              onChange={() =>
-                toggle.mutate({ vendorKey: "nightwave_acts", itemRef: c.id, checked: !c.checked })
-              }
-            />
-            <span className="nw-kind">
-              {c.is_daily ? "Daily" : c.is_elite ? "Elite" : "Weekly"}
-            </span>
-            <span className="nw-t">{c.title}</span>
-            <b className="num">{fmt(c.reputation)}</b>
-          </div>
-        ))
+        <table className="dtable cols nw">
+          <tbody>
+            {nw.challenges.map((c) => (
+              <tr key={c.id} className={clsx(c.checked && "done")} title={c.desc ?? undefined}>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={c.title}
+                    checked={c.checked}
+                    disabled={c.check_source === "scan"}
+                    title={c.check_source === "scan" ? "Done, found by the game scan" : undefined}
+                    onChange={() =>
+                      toggle.mutate({
+                        vendorKey: "nightwave_acts",
+                        itemRef: c.id,
+                        checked: !c.checked,
+                      })
+                    }
+                  />
+                </td>
+                <td>{c.title}</td>
+                <td className="muted">{c.is_daily ? "Daily" : c.is_elite ? "Elite" : "Weekly"}</td>
+                <td className="r num">{fmt(c.reputation)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </div>
+    </Panel>
   );
 }
 
-/** Live invasions: both sides' rewards, node · factions, attacker progress. */
+/** Live invasions: where, who fights, both sides' rewards, attacker progress. */
 function InvasionsPanel({ invasions }: { invasions: Invasion[] }) {
-  const shown = invasions.slice(0, 6);
+  const paid = invasions.some((i) => i.attacker_reward || i.defender_reward);
   return (
-    <div className="tpanel">
-      <div className="tpanel-h">
-        <h3>Invasions</h3>
-        <span className="meta">{invasions.length} active</span>
-      </div>
-      {shown.length === 0 ? (
-        <div className="empty">No active invasions.</div>
+    <Panel title="Invasions">
+      {invasions.length === 0 ? (
+        <div className="empty">None right now.</div>
       ) : (
-        shown.map((i) => (
-          <div className="inv-row" key={`${i.node}-${i.attacker_reward}-${i.defender_reward}`}>
-            <div className="inv-i">
-              <div className="inv-r">
-                {[i.attacker_reward, i.defender_reward].filter(Boolean).join(" · ") || "—"}
-              </div>
-              <div className="inv-s">
-                {i.node} · {i.attacker} vs {i.defender}
-              </div>
-            </div>
-            <b className="num">{Math.round(i.completion)}%</b>
-          </div>
-        ))
+        <table className="dtable cols inv">
+          <tbody>
+            {invasions.slice(0, 6).map((i) => (
+              <tr key={`${i.node}-${i.attacker_reward}-${i.defender_reward}`}>
+                <td>{i.node}</td>
+                <td className="muted">
+                  {i.attacker} vs {i.defender}
+                </td>
+                {paid ? (
+                  <td>{[i.attacker_reward, i.defender_reward].filter(Boolean).join(" or ")}</td>
+                ) : null}
+                <td className="r num">{Math.round(i.completion)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -297,74 +280,33 @@ function WantedNowPanel({ onOpen }: { onOpen: (slug: string) => void }) {
   const { data: rows = [] } = useWantedNow();
   if (rows.length === 0) return null;
   return (
-    <div className="tpanel wn-panel">
-      <div className="tpanel-h">
-        <h3>Wanted now</h3>
-        <span className="meta">{rows.length} farmable</span>
-      </div>
-      <div className="wn-list">
-        {rows.map((r, i) => (
-          <div
-            className="wn-row click"
-            key={`${r.slug}-${r.source_label}-${i}`}
-            {...rowAction(() => onOpen(r.slug))}
-          >
-            <span className="vgl">{glyph(r.display_name)}</span>
-            <span className="wn-nm">{r.display_name}</span>
-            <span className="wn-src">{r.source_label}</span>
-            <span className="wn-eta num">{r.eta ? <Countdown iso={r.eta} /> : "—"}</span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <Panel title="Wanted items you can get now">
+      <table className="dtable cols wn">
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={`${r.slug}-${r.source_label}-${i}`} {...rowAction(() => onOpen(r.slug))}>
+              <td>{r.display_name}</td>
+              <td className="muted">{r.source_label}</td>
+              <td className="r when num">{r.eta ? <Countdown iso={r.eta} /> : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
   );
 }
 
 function OverviewTab({ ws, onOpen }: { ws: Worldstate; onOpen: (slug: string) => void }) {
-  // The right-side reset strip: fixed UTC game resets + the data-driven ends.
-  const resets: Array<[string, string | null]> = [
-    ["Daily reset", nextUtc(0)],
-    ["Sortie", ws.sortie?.expiry ?? nextUtc(16)],
-    ["Nightwave", ws.nightwave?.expiry ?? null],
-    ["Weekly reset", nextUtc(0, 1)],
-  ];
   return (
     <>
-      <div className="rot-top">
-        <FissureWatchHero ws={ws} />
-        <div className="cycgrid">
-          {ws.cycles.map((c) => (
-            <div
-              className="cyc"
-              key={c.id}
-              style={{ "--cc": CYCLE_CC[c.state.toLowerCase()] } as React.CSSProperties}
-            >
-              <div className="cyc-st">{c.state}</div>
-              <div className="cyc-pl">{c.name}</div>
-              <div className="cyc-end num">
-                <Countdown iso={c.expiry} fallback={c.time_left ?? "—"} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="rsetbar">
-        {resets.map(([label, iso]) => (
-          <div className="rsetbox" key={label}>
-            <div className="k">{label}</div>
-            <div className="v">
-              <Countdown iso={iso} />
-            </div>
-          </div>
-        ))}
-      </div>
+      <WorldNow ws={ws} />
       <WantedNowPanel onOpen={onOpen} />
-      <div className="rot-grid v2">
-        <div className="rot-col">
+      <div className="rot-grid">
+        <div>
           <ArbitrationPanel block={ws.arbitration} />
           <NightwavePanel nw={ws.nightwave} />
         </div>
-        <div className="rot-col">
+        <div>
           <SortiePanel title="Sortie" data={ws.sortie} />
           <SortiePanel title="Archon Hunt" data={ws.archon_hunt} />
           <InvasionsPanel invasions={ws.invasions} />
@@ -375,44 +317,42 @@ function OverviewTab({ ws, onOpen }: { ws: Worldstate; onOpen: (slug: string) =>
 }
 
 // ---------------------------------------------------------------------------
-// Fissures (the original Rotation content, restyled behavior-intact)
+// Fissures
 // ---------------------------------------------------------------------------
 
-/** One fissure group's table (tier · mission · location · live time-left).
- *  `ftable` pins the column widths — the groups are separate <table>s, so
- *  without it each one auto-sizes and the columns drift out of line. */
-function FissureTable({ rows }: { rows: Fissure[] }) {
+/** One fissure group's table. `fixed` pins the column widths: the groups are separate
+ *  tables, so without it each one auto-sizes and the columns drift out of line. */
+function FissureTable({ title, rows }: { title: string; rows: Fissure[] }) {
+  if (rows.length === 0) return null;
   return (
-    <table className="dtable ftable">
-      <thead>
-        <tr>
-          <th>Tier</th>
-          <th>Mission</th>
-          <th>Location</th>
-          <th className="r">Time left</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((f, i) => (
-          <tr key={`${f.node}-${i}`}>
-            <td>
-              <span className={clsx("ftier", `t-${f.tier.toLowerCase()}`)}>{f.tier}</span>
-            </td>
-            <td>{f.mission_type}</td>
-            <td>{f.node}</td>
-            <td className="r when num">
-              <Countdown iso={f.expiry} />
-            </td>
+    <Panel title={title} about={rows.length}>
+      <table className="dtable cols fiss">
+        <thead>
+          <tr>
+            <th>Relic</th>
+            <th>Mission</th>
+            <th>Place</th>
+            <th className="r">Time left</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((f, i) => (
+            <tr key={`${f.node}-${i}`}>
+              <td className={`tier-${f.tier.toLowerCase()}`}>{f.tier}</td>
+              <td className={clsx(/cascade/i.test(f.mission_type) && "pos")}>{f.mission_type}</td>
+              <td>{f.node}</td>
+              <td className="r when num">
+                <Countdown iso={f.expiry} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
   );
 }
 
-function FissuresTab({ ws, deVerified }: { ws: Worldstate; deVerified: boolean }) {
-  const [tier, setTier] = useState<string>("All");
-
+function FissuresTab({ ws, tier }: { ws: Worldstate; tier: string }) {
   // Filtered/sorted only when the data or filters change (not every second);
   // expired fissures fall off on the next worldstate refetch (~45s).
   const fissures = useMemo(() => {
@@ -436,102 +376,40 @@ function FissuresTab({ ws, deVerified }: { ws: Worldstate; deVerified: boolean }
     [fissures],
   );
 
-  // Per-tier refresh summary: count + next rotation. The Omnia card surfaces the
-  // current Zariman/Lua mission and flags Void Cascade when it's up — the same
-  // fissure also appears as a row in the grouped list below (in its Normal/Steel
-  // Path group). Excludes Railjack storms.
-  const typeSummary = useMemo(() => {
+  // Per-tier summary: how many are up and when the next one changes. Excludes
+  // Railjack storms.
+  const next = useMemo(() => {
     const live = ws.fissures.filter((f) => msUntil(f.expiry) > 0 && !f.is_storm);
     return FISSURE_TIERS.map((t) => {
       const of = live
         .filter((f) => f.tier.toLowerCase() === t.toLowerCase())
         .sort((a, b) => msUntil(a.expiry) - msUntil(b.expiry));
-      const missions = [...new Set(of.map((f) => f.mission_type))];
-      const cascade = of.find((f) => /cascade/i.test(f.mission_type));
       return {
         tier: t,
         count: of.length,
-        nextExpiry: of[0]?.expiry ?? null,
-        missions,
-        cascade: cascade
-          ? { steel: cascade.is_hard, node: cascade.node, expiry: cascade.expiry }
-          : null,
+        expiry: of[0]?.expiry ?? null,
+        cascade: of.some((f) => /cascade/i.test(f.mission_type)),
       };
     });
   }, [ws]);
 
   return (
     <>
-      <div className="ftypes">
-        {typeSummary.map((s) => (
-          <div
-            key={s.tier}
-            className={clsx("ftype", `t-${s.tier.toLowerCase()}`, s.cascade && "cascade")}
-            title={s.missions.length ? s.missions.join(" · ") : undefined}
-          >
-            <div className="ft-h">
-              <span className="ft-name">{s.tier}</span>
-              <span className="ft-n num">{s.count}</span>
-            </div>
-            <div className="ft-timer num">{s.count ? <Countdown iso={s.nextExpiry} /> : "—"}</div>
-            {s.cascade ? (
-              <div className="ft-missions">
-                <b>Void Cascade</b>
-                <span className="ft-grp">{s.cascade.steel ? "Steel Path" : "Normal"}</span>
-              </div>
-            ) : (
-              <div className="ft-sub">{s.count ? "next refresh" : "none up"}</div>
-            )}
-          </div>
+      <div className="statband">
+        {next.map((n) => (
+          <StatBox
+            key={n.tier}
+            k={n.tier}
+            v={<Countdown iso={n.expiry} />}
+            d={n.cascade ? "Void Cascade is up" : n.count ? `${n.count} open` : "None open"}
+            dcls={n.cascade ? "pos" : undefined}
+          />
         ))}
       </div>
-
-      <div className="tpanel" style={{ marginBottom: 12 }}>
-        <div className="tpanel-h">
-          <h3>Void Fissures</h3>
-          <span className="meta">
-            {fissures.length} active · as of {hhmm(ws.fetched_at)}
-            {deVerified ? " · DE-verified" : " · unverified (DE unreachable)"}
-          </span>
-        </div>
-        <div className="tools" style={{ padding: "8px 12px", marginBottom: 0 }}>
-          {TIERS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              className="chip"
-              aria-pressed={tier === t}
-              onClick={() => setTier(t)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-        {fissures.length === 0 ? (
-          <BlockStatus text="No active fissures match this filter." />
-        ) : (
-          <>
-            {groups.normal.length > 0 ? (
-              <>
-                <div className="fgroup-h">Normal · {groups.normal.length}</div>
-                <FissureTable rows={groups.normal} />
-              </>
-            ) : null}
-            {groups.steel.length > 0 ? (
-              <>
-                <div className="fgroup-h">Steel Path · {groups.steel.length}</div>
-                <FissureTable rows={groups.steel} />
-              </>
-            ) : null}
-            {groups.storm.length > 0 ? (
-              <>
-                <div className="fgroup-h">Void Storms · Railjack · {groups.storm.length}</div>
-                <FissureTable rows={groups.storm} />
-              </>
-            ) : null}
-          </>
-        )}
-      </div>
+      {fissures.length === 0 ? <BlockStatus text="No open fissures for this relic." /> : null}
+      <FissureTable title="Normal" rows={groups.normal} />
+      <FissureTable title="Steel Path" rows={groups.steel} />
+      <FissureTable title="Railjack storms" rows={groups.storm} />
     </>
   );
 }
@@ -543,17 +421,16 @@ function FissuresTab({ ws, deVerified }: { ws: Worldstate; deVerified: boolean }
 export function Rotation({ onOpen }: { onOpen: (slug: string) => void }) {
   const { data: ws, isLoading, isError, isFetching, refetch } = useWorldstate();
   const [tab, setTab] = useState<TabId>("overview");
+  const [tier, setTier] = useState<string>("All");
 
-  if (isLoading) return <div className="empty">Loading world-state…</div>;
+  if (isLoading) return <div className="empty">Loading…</div>;
   if (isError || !ws)
     return (
       <div className="empty">
-        Couldn't reach api.warframestat.us. The rest of WFIT works offline.
-        <div style={{ marginTop: 10 }}>
-          <button type="button" className="chip" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Retrying…" : "Retry"}
-          </button>
-        </div>
+        <p>The world state can't be reached. Everything else still works offline.</p>
+        <button type="button" className="btn" disabled={isFetching} onClick={() => refetch()}>
+          {isFetching ? "Trying…" : "Try again"}
+        </button>
       </div>
     );
 
@@ -574,40 +451,39 @@ export function Rotation({ onOpen }: { onOpen: (slug: string) => void }) {
 
   return (
     <>
+      <div className="tools">
+        {TABS.map(([id, label]) => (
+          <Chip key={id} active={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </Chip>
+        ))}
+        {tab === "fissures" ? (
+          <>
+            <span className="mkt-sep" />
+            {TIERS.map((t) => (
+              <Chip key={t} active={tier === t} onClick={() => setTier(t)}>
+                {t}
+              </Chip>
+            ))}
+            <span className="sp" />
+            <span className="muted">Updated {hhmm(ws.fetched_at)}</span>
+          </>
+        ) : null}
+      </div>
+
       {sourceStale ? (
         <div className="ws-stale">
-          {deVerified ? (
-            <>
-              api.warframestat.us is lagging ({staleFor} old) and its daily content has expired —
-              sortie and vendor info may be off until it recovers. Fissures and world cycles are
-              unaffected: they're computed from DE's worldstate directly.
-            </>
-          ) : (
-            <>
-              Both world-state sources are degraded — api.warframestat.us is {staleFor} old and DE's
-              worldstate is unreachable, so fissures and cycles below may read as expired. This
-              clears itself once a source recovers; WFIT is fine.
-            </>
-          )}
+          {deVerified
+            ? `Sortie and vendor info is ${staleFor} old and may be wrong. Fissures and world cycles are up to date.`
+            : `All world info is ${staleFor} old, so fissures and cycles may be wrong. It updates by itself once the servers answer again.`}
         </div>
       ) : null}
 
-      <div className="rot-tabs">
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className="chip"
-            aria-pressed={tab === id}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "overview" && <OverviewTab ws={ws} onOpen={onOpen} />}
-      {tab === "fissures" && <FissuresTab ws={ws} deVerified={deVerified} />}
+      {tab === "overview" ? (
+        <OverviewTab ws={ws} onOpen={onOpen} />
+      ) : (
+        <FissuresTab ws={ws} tier={tier} />
+      )}
     </>
   );
 }

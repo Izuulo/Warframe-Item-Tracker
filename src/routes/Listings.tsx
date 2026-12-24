@@ -67,7 +67,7 @@ function PickRow({
 }) {
   return (
     <button type="button" className="sr-row" onClick={() => onPick(slug)}>
-      <Glyph name={name} thumb={thumb} />
+      <Glyph thumb={thumb} />
       <span className="sr-i">
         <span className="sr-n">{name}</span>
         <span className="sr-s">{sub}</span>

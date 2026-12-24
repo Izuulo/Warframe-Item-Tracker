@@ -18,8 +18,8 @@ export const fmtK = (n: number | null | undefined): string => {
   if (n == null) return "—";
   const v = Math.round(n);
   if (v < 1000) return String(v);
-  const k = v / 1000;
-  return `${k < 10 ? k.toFixed(1) : Math.round(k)}k`;
+  const [x, unit] = v < 999_500 ? [v / 1000, "k"] : [v / 1_000_000, "M"];
+  return `${x < 10 ? x.toFixed(1) : Math.round(x)}${unit}`;
 };
 
 export const pct = (n: number): string => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;

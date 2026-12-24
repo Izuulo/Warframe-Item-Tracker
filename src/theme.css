@@ -1342,171 +1342,101 @@ tr.over-budget td {
 /* rotation: world cycles + fissures */
 /* cycle card — 3px left color stripe (the cycle's state color via --cc inline),
    lowercase state word large; the lowercase is a deliberate texture, don't "fix" it */
-.cyc {
-  border: 1px solid var(--line-2);
-  background: var(--panel);
-  padding: 9px 13px;
-  position: relative;
-  overflow: hidden;
-}
-.cyc::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--cc, var(--soft));
-}
-.cyc-st {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.1;
-  text-transform: lowercase;
-}
-.cyc-pl {
-  font-size: 12px;
-  color: var(--soft);
-  margin-top: 1px;
-}
-.cyc-end {
-  font-size: 12px;
-  color: var(--faint);
-  margin-top: 2px;
-}
 /* tier chip — a 9px SQUARE (squares categorize, circles indicate live status) */
-.ftier {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.ftier::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  flex: none;
-  background: var(--faint);
-}
-.ftier.t-lith::before {
-  background: var(--t-lith);
-}
-.ftier.t-meso::before {
-  background: var(--t-meso);
-}
-.ftier.t-neo::before {
-  background: var(--t-neo);
-}
-.ftier.t-axi::before {
-  background: var(--t-axi);
-}
-.ftier.t-requiem::before {
-  background: var(--t-req);
-}
-.ftier.t-omnia::before {
-  background: var(--t-omnia);
-}
 
 /* per-tier fissure refresh strip — 2px top border carries the relic-tier color */
-.ftypes {
+/* cascade-up card gets the sanctioned green "good news" tint */
+
+/* rotation: sub-tabs — plain filter chips, same as every other screen */
+/* On the Relics screen the tab bar sits directly above a filter row; keep one
+   consistent gap between tabs → filters → table instead of stacked margins. */
+
+/* overview: 3 weighted column stacks so panel bottoms land near the same line */
+.rot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
-  margin-bottom: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.ftype {
-  border: 1px solid var(--line-2);
-  border-top: 2px solid var(--line-2);
-  background: var(--panel);
-  padding: 7px 10px;
-  min-width: 0;
+.rot-grid > :first-child {
+  border-right: 1px solid var(--line);
 }
-.ftype.t-lith {
-  border-top-color: var(--t-lith);
+@media (max-width: 1100px) {
+  .rot-grid {
+    grid-template-columns: 1fr;
+  }
+  .rot-grid > :first-child {
+    border-right: 0;
+  }
 }
-.ftype.t-meso {
-  border-top-color: var(--t-meso);
-}
-.ftype.t-neo {
-  border-top-color: var(--t-neo);
-}
-.ftype.t-axi {
-  border-top-color: var(--t-axi);
-}
-.ftype.t-requiem {
-  border-top-color: var(--t-req);
-}
-.ftype.t-omnia {
-  border-top-color: var(--t-omnia);
-}
-.ftype .ft-h {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-.ft-name {
-  font-size: 11px;
-  font-weight: 700;
-}
-.ft-n {
-  font-size: 12px;
-  color: var(--faint);
-}
-.ft-timer {
+.statband.cycles .v {
   font-size: 16px;
-  font-weight: 600;
-  margin-top: 3px;
 }
-.ft-sub,
-.ft-missions {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 2px;
-  white-space: nowrap;
+.statband.cycles .v,
+.vhead .hpays {
+  text-transform: capitalize;
+}
+/* Columns that line up across the panels of one screen. */
+.dtable.cols {
+  table-layout: fixed;
+}
+.dtable.cols td {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ft-missions b {
-  color: var(--pos);
-  font-weight: 700;
+.dtable.cols tbody tr:not([tabindex]) {
+  cursor: default;
 }
-/* cascade-up card gets the sanctioned green "good news" tint */
-.ftype.cascade {
-  border-color: rgba(95, 194, 126, 0.45);
-  background: color-mix(in srgb, var(--pos) 6%, var(--panel));
+.dtable tr.now td {
+  font-weight: 600;
 }
-
-/* rotation: sub-tabs — plain filter chips, same as every other screen */
-.rot-tabs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
+.dtable tr.done td {
+  color: var(--faint);
 }
-/* On the Relics screen the tab bar sits directly above a filter row; keep one
-   consistent gap between tabs → filters → table instead of stacked margins. */
-.rot-tabs + .tpanel {
-  margin-top: 0;
+.dtable tr.part th {
+  padding-top: 14px;
+  color: var(--ink);
+  font-weight: 600;
 }
-
-/* overview: 3 weighted column stacks so panel bottoms land near the same line */
-.rot-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+.arb th:nth-child(1) {
+  width: 122px;
 }
-.rot-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 10px;
-  align-items: start;
+.arb th:nth-child(4) {
+  width: 66px;
 }
-.rot-grid.v2 {
-  /* Fluid: 1 column when narrow, 2-3 when there's room — no fixed-2 deadspace. */
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+.arb th:nth-child(5) {
+  width: 122px;
+}
+.srt td:nth-child(1) {
+  width: 30%;
+}
+.srt td:nth-child(2) {
+  width: 30%;
+}
+.inv td:nth-child(1) {
+  width: 30%;
+}
+.inv td:nth-child(2) {
+  width: 30%;
+}
+.nw td:nth-child(1) {
+  width: 42px;
+  padding-right: 0;
+  border-right: 0;
+  line-height: 0;
+}
+.nw td:nth-child(3) {
+  width: 90px;
+}
+.nw td:nth-child(4) {
+  width: 90px;
+}
+.wn td:nth-child(3) {
+  width: 122px;
+}
+.fiss th:nth-child(1) {
+  width: 110px;
+}
+.fiss th:nth-child(4) {
+  width: 130px;
 }
 /* The auto-fit base grids reflow on their own; only the fixed v2/vend variants
    need an explicit stack on narrow windows. */
@@ -1529,9 +1459,7 @@ tr.over-budget td {
    Unrated ("—") stays faint. */
 .tierb {
   flex: none;
-  min-width: 20px;
   font-weight: 700;
-  text-align: center;
   color: var(--faint);
 }
 .tierb.t-s {
@@ -1552,114 +1480,13 @@ tr.over-budget td {
 .tierb.t-f {
   color: var(--g-f);
 }
-.sp-tag {
-  color: var(--hot);
-}
-.nw-kind {
-  width: 48px;
-  color: var(--faint);
-  font-size: 12px;
-}
 .cap {
   text-transform: capitalize;
 }
 
 /* arbitration panel: live mission + upcoming schedule rows */
-.arb-now {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel-2);
-}
-.arb-now .tierb {
-  min-width: 28px;
-  font-size: 18px;
-}
-.arb-i {
-  flex: 1;
-  min-width: 0;
-}
-.arb-mission {
-  font-size: 13px;
-  font-weight: 700;
-}
-.arb-node {
-  font-size: 12px;
-  color: var(--soft);
-  margin-top: 1px;
-}
-.arb-cd {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--accent);
-  flex: none;
-}
-.arb-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  font-size: 12px;
-}
-.arb-row + .arb-row {
-  border-top: 1px dotted var(--line);
-}
-.arb-at {
-  width: 44px;
-  flex: none;
-  font-size: 11px;
-  color: var(--faint);
-}
-.arb-rn {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.arb-rm {
-  margin-left: auto;
-  flex: none;
-  color: var(--soft);
-}
 
 /* sortie / archon hunt rows */
-.srt-boss {
-  padding: 8px 12px;
-  font-size: 13px;
-  border-bottom: 1px solid var(--line);
-}
-.srt-boss .muted {
-  color: var(--soft);
-}
-.srt-row {
-  padding: 7px 12px;
-}
-.srt-row + .srt-row {
-  border-top: 1px dotted var(--line);
-}
-.srt-top {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.srt-t {
-  font-size: 13px;
-  font-weight: 600;
-}
-.srt-node {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--soft);
-  text-align: right;
-}
-.srt-mod {
-  display: block;
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 2px;
-}
 
 /* steel path weekly rotation — essence cost in the essence currency color */
 
@@ -2261,6 +2088,87 @@ body.modal-open .content {
 .plat {
   color: var(--plat);
 }
+.aya {
+  color: var(--aya);
+}
+.regal {
+  color: var(--regal);
+}
+.essence {
+  color: var(--essence);
+}
+.cred {
+  color: var(--cred);
+}
+.standing {
+  color: var(--standing);
+}
+.heartcell {
+  color: var(--neg);
+}
+.tier-lith {
+  color: var(--t-lith);
+}
+.tier-meso {
+  color: var(--t-meso);
+}
+.tier-neo {
+  color: var(--t-neo);
+}
+.tier-axi {
+  color: var(--t-axi);
+}
+.tier-requiem {
+  color: var(--t-req);
+}
+.tier-omnia {
+  color: var(--t-omnia);
+}
+/* One checkbox everywhere. Green and locked: the app ticked it, because you own the item. */
+input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--faint);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+input[type="checkbox"]::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  opacity: 0;
+}
+input[type="checkbox"]:hover {
+  border-color: var(--ink);
+}
+input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:checked::after {
+  opacity: 1;
+}
+input[type="checkbox"]:disabled {
+  cursor: default;
+}
+input[type="checkbox"]:checked:disabled {
+  border-color: var(--pos);
+  background: var(--pos);
+}
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .neg {
   color: var(--neg);
 }
@@ -2593,9 +2501,6 @@ code {
   appearance: textfield;
   -moz-appearance: textfield;
 }
-.fm-row input[type="checkbox"] {
-  accent-color: var(--accent);
-}
 /* view-options popover: group headers + a horizontal divider between sections */
 .viewmenu .vohead {
   padding: 7px 8px 3px;
@@ -2719,15 +2624,9 @@ body.hide-scan-tag .itag-scan {
 /* Syndicate rank gate on static vendor rows (R0–R5). Rendered as its own
    flex cell in .vcell (not inside the truncating name) so it stays visible
    in narrow columns. */
-.itag-rank {
-  color: var(--standing);
-}
 /* Eleanor's Coda progenitor bonus (e.g. "+45% Heat") — warm/alien, like Regal Aya. */
 .itag-bonus {
   color: var(--regal);
-}
-.vcell .vrank {
-  flex: none;
 }
 /* Sets table: completion-state tags. */
 .itag-complete {
@@ -3218,13 +3117,10 @@ body.hide-scan-tag .itag-scan {
   font-size: 11px;
 }
 .ws-stale {
-  margin-bottom: 12px;
-  padding: 9px 12px;
-  font-size: 13px;
-  line-height: 1.45;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
   color: var(--hot);
-  background: var(--panel-2);
-  border: 1px solid var(--hot);
+  font-size: 13px;
 }
 @keyframes pn-spin {
   to {
@@ -3263,10 +3159,6 @@ body.hide-scan-tag .itag-scan {
 /* portfolio hero: accent-tinted .fwx variant (clone of .fwx.hit geometry) */
 
 /* world strip: the Rotation reset-bar as one click target, five cells */
-.rsetbox .k,
-.rsetbox .v {
-  display: block;
-}
 
 /* "Do next" / movers rows — visual siblings of .arb-row/.nw-row */
 
@@ -3609,34 +3501,8 @@ body.hide-scan-tag .itag-scan {
 }
 
 /* fissure group sub-headers (Rotation → Void Fissures: Normal / Steel Path / Void Storms) */
-.fgroup-h {
-  padding: 9px 12px 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--faint);
-  border-top: 1px solid var(--line);
-}
-.fgroup-h:first-of-type {
-  border-top: none;
-}
 /* The fissure groups are separate <table>s — fix the layout so Tier/Mission/
    Location/Time-left line up across Normal / Steel Path / Void Storms. */
-.ftable {
-  table-layout: fixed;
-}
-.ftable th:nth-child(1) {
-  width: 90px;
-}
-.ftable th:nth-child(2) {
-  width: 34%;
-}
-.ftable th:nth-child(4) {
-  width: 110px;
-}
-.ftable td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* Inventory list view: each category section is its own <table>, so pin the
    numeric columns (7d/Qty/Unit/Stack) or they drift out of line per section. */
@@ -3661,12 +3527,6 @@ body.hide-scan-tag .itag-scan {
 }
 
 /* "Void Cascade · Steel Path" group tag in the Omnia summary card */
-.ft-grp {
-  display: block;
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 1px;
-}
 
 /* ==================================================================
    Rotation redesign (docs/ROTATION_PAGE_DESIGN.md) — hero + vendor table
@@ -3674,167 +3534,13 @@ body.hide-scan-tag .itag-scan {
 
 /* §7.12 hero (showpiece) — fissure-watch on Overview, Baro arrival on Vendors.
    The "hit" state is one of the two sanctioned gradients: the green good-news glow. */
-.fwx {
-  border: 1px solid var(--line-2);
-  background: var(--panel);
-  padding: 12px 14px 10px;
-  margin-bottom: 10px;
-}
-.fwx.hit {
-  border-color: rgba(95, 194, 126, 0.45);
-  background: color-mix(in srgb, var(--pos) 6%, var(--panel));
-}
-.fwx-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--faint);
-}
-.fwx-top .led {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--faint);
-  flex: none;
-}
-.fwx.hit .fwx-top .led {
-  background: var(--pos);
-}
-.fwx-top .lbl {
-  color: var(--soft);
-}
-.fwx-top .status {
-  margin-left: auto;
-}
-.fwx.hit .fwx-top .status {
-  color: var(--pos);
-}
-.fwx-main {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 9px;
-}
-.fwx-title {
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1;
-}
-.fwx-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--soft);
-  margin-top: 6px;
-}
-.fwx-timer {
-  text-align: right;
-  flex: none;
-}
-.fwx-timer .big {
-  font-size: 52px;
-  font-weight: 700;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-}
-.fwx-timer .tl {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 3px;
-}
-.fwx-counts {
-  display: flex;
-  margin-top: 11px;
-  border-top: 1px solid var(--line);
-}
-.fwx-cell {
-  flex: 1;
-  padding: 7px 12px 1px;
-  border-left: 1px solid var(--line);
-  min-width: 0;
-}
-.fwx-cell:first-child {
-  border-left: none;
-  padding-left: 0;
-}
-.fwx-cell .v {
-  font-size: 19px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.fwx-cell .k {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--faint);
-  margin-top: 1px;
-}
 
 /* §7.13 vendor stock table — CSS-grid rows sharing one column template.
    Currency = color: ducats gold, Aya cyan, credits soft. */
-.vgl {
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--soft);
-  background: var(--panel-2);
-  border: 1px solid var(--line-2);
-  border-top: 2px solid var(--ducat);
-}
-.vgl img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
 /* Clickable (resolved-to-catalog) vendor rows open the drawer. */
 /* A valuable item you don't own — tinted left edge to draw the eye. */
 
 /* "Wanted now" panel — a watchlist/missing-set item farmable from a live source. */
-.wn-panel {
-  margin-bottom: 12px;
-  border-left: 2px solid var(--pos);
-}
-.wn-row {
-  display: grid;
-  grid-template-columns: 26px 1fr auto 64px;
-  gap: 10px;
-  align-items: center;
-  padding: 6px 12px;
-  border-top: 1px solid var(--line);
-}
-.wn-list .wn-row:first-child {
-  border-top: none;
-}
-.wn-row.click {
-  cursor: pointer;
-}
-.wn-row.click:hover {
-  background: var(--hover);
-}
-.wn-nm {
-  font-size: 13px;
-  font-weight: 600;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wn-src {
-  font-size: 11px;
-  color: var(--faint);
-  white-space: nowrap;
-}
-.wn-eta {
-  font-size: 12px;
-  text-align: right;
-  color: var(--soft);
-}
 
 /* Relics screen: inline qty stepper, tier chips, crack-now banner. */
 .qty-step {
@@ -3917,38 +3623,7 @@ body.hide-scan-tag .itag-scan {
 /* overview "void traders" status rows — circle dot = live status */
 
 /* overview top row — hero left (2fr), cycle 2×2 grid + reset strip right (1fr) */
-.rot-top {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 10px;
-  align-items: stretch;
-  margin-bottom: 10px;
-}
-.rot-top .fwx {
-  margin-bottom: 0;
-  display: flex;
-  flex-direction: column;
-}
-.rot-top .fwx-main {
-  flex: 1;
-  align-items: center;
-}
-.rot-top .fwx-counts {
-  margin-top: auto;
-}
 /* the cycle 2×2 grid fills the whole right side of the top row */
-.cycgrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 1fr;
-  gap: 10px;
-  min-width: 0;
-}
-.cycgrid .cyc {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
 @media (max-width: 1180px) {
   .rot-top {
     grid-template-columns: 1fr;
@@ -3956,135 +3631,15 @@ body.hide-scan-tag .itag-scan {
 }
 
 /* reset timers — a full-width row of four boxes of their own */
-.rsetbar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-  margin-bottom: 10px;
-}
-.rsetbox {
-  border: 1px solid var(--line-2);
-  background: var(--panel);
-  padding: 8px 12px;
-  min-width: 0;
-}
-.rsetbox .k {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--faint);
-  white-space: nowrap;
-}
-.rsetbox .v {
-  font-variant-numeric: tabular-nums;
-  font-size: 17px;
-  font-weight: 600;
-  margin-top: 3px;
-  white-space: nowrap;
-}
 /* a live Steel Path cascade carries the SP color (matches .badge.sp) */
 /* live Void Cascade box mirrors the Rotation hero's .fwx.hit tint; the border
    color also wins over the strip's accent hover so the state stays readable */
 
 /* nightwave challenge rows */
-.nw-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 12px;
-  border-top: 1px solid var(--line);
-}
-.tpanel-h + .nw-row {
-  border-top: none;
-}
-.nw-row .nw-t {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.nw-row > b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--soft);
-}
 
 /* invasion rows — rewards bold, node · factions sub, attacker % right */
-.inv-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 12px;
-  border-top: 1px solid var(--line);
-}
-.tpanel-h + .inv-row {
-  border-top: none;
-}
-.inv-row .inv-i {
-  flex: 1;
-  min-width: 0;
-}
-.inv-row .inv-r {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.inv-row .inv-s {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.inv-row > b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
 /* arbitration "ones of note" — upcoming S/A rows with full info */
-.arbn-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  border-top: 1px dotted var(--line);
-}
-.fgroup-h + .arbn-row {
-  border-top: none;
-}
-.arbn-i {
-  flex: 1;
-  min-width: 0;
-}
-.arbn-n {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.arbn-s {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 1px;
-}
-.arbn-r {
-  text-align: right;
-  flex: none;
-}
-.arbn-at {
-  font-size: 12px;
-  color: var(--soft);
-}
-.arbn-cd {
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 1px;
-}
 
 /* ---------------- Market (Buy search) screen ---------------- */
 .mkt-head {
@@ -5784,11 +5339,11 @@ button.hw-nav:hover {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
+  padding: 9px 16px;
   border-right: 1px solid var(--line);
-  padding: 14px 16px; /* side padding matches .vcell so text columns line up */
-  line-height: 1.35;
+  border-bottom: 1px solid var(--line-2);
+  background: var(--bg);
+  line-height: 18px;
 }
 .vhead.lastcol {
   border-right: none;
@@ -5806,38 +5361,17 @@ button.hw-nav:hover {
   text-overflow: ellipsis;
   min-width: 0;
 }
-.vhead .hstatus {
-  font-size: 11px;
+.vhead .hpays {
   margin-left: auto;
   flex: none;
-}
-.vhead .hstatus.live {
-  color: var(--pos);
-}
-.vhead .hstatus.away {
-  color: var(--faint);
+  font-size: 12px;
 }
 .vhead .hmeta {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--soft);
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--faint);
+  font-size: 12px;
   text-overflow: ellipsis;
-}
-.vhead .hcd {
-  font-weight: 700;
-  color: var(--ink);
-}
-.vhead .htl {
-  color: var(--faint);
-  font-size: 11px;
-}
-.vhead .hdot {
-  color: var(--faint);
+  white-space: nowrap;
 }
 /* body cell — item name · vendor cost · grabbed checkbox; empty cells keep gridlines */
 .vcell {
@@ -5884,86 +5418,19 @@ button.hw-nav:hover {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.vcell .vcost.ducat {
-  color: var(--ducat);
-}
-.vcell .vcost.aya {
-  color: var(--aya);
-}
-.vcell .vcost.regal {
-  color: var(--regal);
-}
-.vcell .vcost.essence {
-  color: var(--essence);
-}
-.vcell .vcost.cred {
-  color: var(--cred);
-}
-.vcell .vcost.standing {
-  color: var(--standing);
-}
-.vcell .vcost.heartcell {
-  color: var(--neg); /* Live Heartcells — organic crimson, fits the 1999/Coda palette */
-}
 /* per-cell currency unit — only rendered in mixed-currency columns (Varzia) */
 .vcell .vcost .vunit {
   margin-left: 4px;
   font-size: 11px;
-  opacity: 0.75;
 }
 .vcell:hover:not(.empty) {
   background: var(--hover);
 }
 /* custom square check — DIM-flat: bordered box, filled inner square when ticked */
-.vcell input[type="checkbox"],
-.nw-row input[type="checkbox"] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  flex: none;
-  margin: 0 0 0 6px;
-  cursor: pointer;
-  border: 1px solid var(--line-2);
-  background: transparent;
-  transition: border-color .12s ease, background-color .12s ease;
-}
-.vcell input[type="checkbox"]:hover,
-.nw-row input[type="checkbox"]:hover {
-  border-color: var(--ink);
-}
-.vcell input[type="checkbox"]:checked,
-.nw-row input[type="checkbox"]:checked {
-  border-color: var(--accent);
-  background: var(--accent);
-  box-shadow: inset 0 0 0 3px var(--bg);
-}
-.vcell input[type="checkbox"]:disabled,
-.nw-row input[type="checkbox"]:disabled {
-  cursor: default;
-}
-.vcell input[type="checkbox"]:checked:disabled,
-.nw-row input[type="checkbox"]:checked:disabled {
-  /* auto-checked from ownership — green, not clearable */
-  border-color: var(--pos);
-  background: var(--pos);
-}
-.vcell input[type="checkbox"]:focus-visible,
-.nw-row input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.nw-row input[type="checkbox"] {
-  margin: 0;
-}
 /* done rows read like grabbed vendor cells */
-.nw-row.done {
-  opacity: 0.45;
-}
 .vcell .awaynote {
   color: var(--faint);
   font-size: 13px;
-  font-style: italic;
 }
 /* away vendor — the whole column reads muted; the header countdown stays loud */
 .vcell.away-col .vcell-main,
@@ -5975,58 +5442,20 @@ button.hw-nav:hover {
   position: sticky;
   bottom: 0;
   z-index: 2;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  height: 36px;
   padding: 0 16px;
-  height: 40px;
-  white-space: nowrap;
   overflow: hidden;
+  border-top: 1px solid var(--line-2);
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 35px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .vfoot.lastcol {
   border-right: none;
-}
-.vfoot .fgrab {
-  font-weight: 700;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.vfoot .flbl {
-  color: var(--faint);
-  font-size: 11px;
-}
-.vfoot .fdot {
-  color: var(--faint);
-}
-.vfoot .fcost {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.vfoot .fcost.ducat {
-  color: var(--ducat);
-}
-.vfoot .fcost.aya {
-  color: var(--aya);
-}
-.vfoot .fcost.regal {
-  color: var(--regal);
-}
-.vfoot .fcost.essence {
-  color: var(--essence);
-}
-.vfoot .fcost.cred {
-  color: var(--cred);
-}
-.vfoot .fcost.standing {
-  color: var(--standing);
-}
-.vfoot .fpart {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
 
 /* ---- Relics browser (.rtable) — the vendors board's full-screen ruled-grid
@@ -6187,4 +5616,13 @@ button.hw-nav:hover {
 }
 .mkt-head .btn {
   font-size: 13px;
+}
+.content .dtable :is(th, td):first-child {
+  padding-left: 16px;
+}
+.content .dtable :is(th, td):last-child {
+  padding-right: 16px;
+}
+.inv td:last-child {
+  width: 64px;
 }
