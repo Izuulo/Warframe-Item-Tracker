@@ -1491,6 +1491,7 @@ tr.over-budget td {
   margin: 0;
 }
 .card-b ol {
+  list-style: decimal;
   padding-left: 18px;
 }
 .card-b .search {
@@ -1820,13 +1821,13 @@ tr.over-budget td {
   padding: 0 8px;
   border: 0;
   border-radius: var(--r);
-  background: var(--fill);
+  background-color: var(--fill);
   color: var(--ink);
   font-size: 13px;
 }
 .lf-select:focus,
 .lf-qty:focus {
-  background: var(--fill-on);
+  background-color: var(--fill-on);
   outline: none;
 }
 .lf-select {
@@ -2019,6 +2020,16 @@ body.modal-open .content {
 }
 .tier-omnia {
   color: var(--t-omnia);
+}
+/* One menu field everywhere: WebKitGTK would draw its own raised button. The grey arrow reads
+   on both light and dark. */
+body select {
+  appearance: none;
+  padding-right: 26px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808793' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 7px center;
+  background-size: 15px;
+  background-repeat: no-repeat;
 }
 /* One checkbox everywhere. Green and locked: the app ticked it, because you own the item. */
 input[type="checkbox"] {
@@ -2368,7 +2379,7 @@ code {
   height: 26px;
   border: 0;
   border-radius: var(--r);
-  background: var(--fill);
+  background-color: var(--fill);
   color: var(--ink);
   font-size: 13px;
 }
@@ -2829,7 +2840,7 @@ code {
   padding: 0 10px;
   border: 0;
   border-radius: var(--r);
-  background: var(--fill);
+  background-color: var(--fill);
   color: var(--ink);
   font-size: 13px;
 }
